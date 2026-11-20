@@ -1,0 +1,94 @@
+## Error Type
+Console Error
+
+## Error Message
+A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <ClientPageRoot Component={function Home} serverProvidedParams={{...}}>
+      <Home params={Promise} searchParams={Promise}>
+        <div className="min-h-scre...">
+          <Navbar>
+          <main className="flex-1 con...">
+            <section>
+            <StatsOverview>
+            <section>
+            <section id="comparison...">
+              <DeforestationComparison onOpenVolunteer={function handleOpenVolunteer}>
+                <section id="deforestas..." className="py-12 spac...">
+                  <div>
+                  <div className="bg-zinc-90...">
+                    <div className="grid grid-...">
+                      <div className="lg:col-span-7">
+                        <div className="relative r...">
+                          <p itemOne={<div>} itemTwo={<div>} className="w-full h-[...">
+                            <d boundsPadding="0px" browsingContext={Window} changePositionOnHover={false} clip="all" ...>
+                              <x className="w-full h-[...">
+                                <div
+                                  ref={{current:null}}
+                                  style={{
++                                   position: "relative"
+-                                   position: "relative"
++                                   boxSizing: "border-box"
++                                   display: "grid"
+-                                   display: "grid"
++                                   maxWidth: "100%"
++                                   maxHeight: "100%"
++                                   overflow: "hidden"
++                                   cursor: undefined
++                                   touchAction: "pan-y"
++                                   userSelect: "none"
++                                   KhtmlUserSelect: "none"
++                                   msUserSelect: "none"
++                                   MozUserSelect: "none"
++                                   WebkitUserSelect: "none"
++                                   transition: "--rcs-raw-position 0.15s ease-out"
++                                   --rcs-raw-position: "50%"
+-                                   --rcs-raw-position: "50%"
++                                   --rcs-bounds-padding: "0px"
+-                                   --rcs-bounds-padding: "0px"
++                                   --rcs-current-position: "clamp(var(--rcs-bounds-padding), var(--rcs-raw-position) ..."
+-                                   --rcs-current-position: "clamp(var(--rcs-bounds-padding), var(--rcs-raw-position) ..."
+-                                   box-sizing: "border-box"
+-                                   max-width: "100%"
+-                                   max-height: "100%"
+-                                   overflow-x: "hidden"
+-                                   overflow-y: "hidden"
+-                                   touch-action: "pan-y"
+-                                   user-select: "none"
+                                  }}
+                                  data-rcs="root"
+                                  data-rcs-clip="all"
+                                  className="w-full h-[360px] md:h-[440px]"
+                                >
+                          ...
+                      ...
+            ...
+          ...
+
+
+
+    at div (<anonymous>:null:null)
+    at DeforestationComparison (src/components/DeforestationComparison.jsx:134:15)
+    at Home (src/app/page.js:173:11)
+
+## Code Frame
+  132 |           <div className="lg:col-span-7">
+  133 |             <div className="relative rounded-2xl overflow-hidden border border-zinc-800 shadow-xl group">
+> 134 |               <ReactCompareSlider
+      |               ^
+  135 |                 itemOne={
+  136 |                   <div className="relative w-full h-[360px] md:h-[440px]">
+  137 |                     <ReactCompareSliderImage
+
+Next.js version: 16.4.6 (Turbopack)

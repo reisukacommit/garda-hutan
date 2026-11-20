@@ -1,69 +1,211 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import Navbar from "@/components/Navbar";
+import StatsOverview from "@/components/StatsOverview";
+import IndonesiaMap from "@/components/IndonesiaMap";
+import DeforestationComparison from "@/components/DeforestationComparison";
+import VolunteerSection from "@/components/VolunteerSection";
+import VolunteerModal from "@/components/VolunteerModal";
+import ReportModal from "@/components/ReportModal";
+import AiChatbot from "@/components/AiChatbot";
+import Footer from "@/components/Footer";
+
+import {
+  INITIAL_DEFORESTATION,
+  INITIAL_REFORESTATION,
+} from "@/data/mockData";
+
+import {
+  Compass,
+  UserPlus,
+  Flame,
+  TreePine,
+  Sparkles,
+  ArrowRight,
+} from "lucide-react";
 
 export default function Home() {
+  const [hotspots, setHotspots] = useState([]);
+  const [hotspotsCount, setHotspotsCount] = useState(569);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Spasial Target untuk FlyTo
+  const [mapTargetCoord, setMapTargetCoord] = useState(null);
+
+  // Modals state
+  const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
+  const [volunteerPrefilledLocation, setVolunteerPrefilledLocation] = useState("");
+  const [adoptedTree, setAdoptedTree] = useState(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [chatBotOpen, setChatBotOpen] = useState(false);
+
+  // Real-time volunteer stats
+  const [repairedAreaHa, setRepairedAreaHa] = useState(86320);
+  const [treesPlanted, setTreesPlanted] = useState(2450800);
+  const [volunteersCount, setVolunteersCount] = useState(14820);
+
+  // FETCH REAL NASA FIRMS HOTSPOTS
+  useEffect(() => {
+    async function loadLiveData() {
+      setIsLoading(true);
+      try {
+        const res = await fetch("/api/hotspots");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && json.data.length > 0) {
+            setHotspots(json.data);
+            setHotspotsCount(json.count || json.data.length);
+          }
+        }
+      } catch (err) {
+        console.error("Garda Hutan API fetch error:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadLiveData();
+  }, []);
+
+  const handleOpenVolunteer = (loc = "") => {
+    setAdoptedTree(null);
+    setVolunteerPrefilledLocation(loc);
+    setVolunteerModalOpen(true);
+  };
+
+  const handleOpenAdopt = (tree) => {
+    setAdoptedTree(tree);
+    setVolunteerPrefilledLocation(`Adopsi Bibit ${tree.name}`);
+    setVolunteerModalOpen(true);
+  };
+
+  const handleVolunteerSuccess = () => {
+    setVolunteersCount((v) => v + 1);
+    setTreesPlanted((t) => t + 1);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#080d14] text-slate-900 dark:text-zinc-100 font-sans selection:bg-emerald-600 selection:text-white transition-colors duration-150">
+      {/* NAVBAR */}
+      <Navbar
+        onOpenReport={() => setReportModalOpen(true)}
+        onOpenVolunteer={handleOpenVolunteer}
+        onOpenChat={() => setChatBotOpen(true)}
+        hotspotsCount={hotspotsCount}
+      />
+
+      <main className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+        {/* HERO SECTION: TRITONE, FLAT & MODERN */}
+        <section className="text-center max-w-3xl mx-auto space-y-4 pt-2">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-500/30 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Pantauan Satelit NASA &amp; Restorasi Hutan Indonesia</span>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+            Pantau Kebakaran Hutan &amp;{" "}
+            <span className="text-emerald-600 dark:text-emerald-400">
+              Pulihkan Hutan Kita
+            </span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+            Sistem pemantauan titik api real-time satelit NASA, deteksi penggundulan hutan, dan aksi nyata relawan untuk reboisasi penanaman pohon di seluruh Indonesia.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a
+              href="#map-section"
+              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-all shadow-md flex items-center gap-1.5"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Buka Peta &amp; Heatmap</span>
+            </a>
+
+            <button
+              onClick={() => handleOpenVolunteer()}
+              className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-zinc-700 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 shadow-sm"
+            >
+              <UserPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Daftar Relawan Reboisasi</span>
+            </button>
+          </div>
+        </section>
+
+        {/* 3 CLEAN KPI STATS */}
+        <StatsOverview
+          hotspotsCount={hotspotsCount}
+          repairedAreaHa={repairedAreaHa}
+          plantedTrees={treesPlanted}
+          volunteersCount={volunteersCount}
+        />
+
+        {/* THE INTERACTIVE MAP SECTION */}
+        <section id="map-section" className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 dark:border-zinc-800/80 pb-3">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">
+                <Compass className="w-4 h-4" />
+                <span>Peta Interaktif Spasial Indonesia</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                Peta Titik Api &amp; Heatmap Karhutla Real-Time
+              </h2>
+            </div>
+            <span className="text-xs text-slate-500 dark:text-zinc-400">
+              *Klik penanda api untuk melihat detail dan mengirim bantuan pemulihan
+            </span>
+          </div>
+
+          {/* Full Interactive Map */}
+          <IndonesiaMap
+            hotspots={hotspots}
+            deforestation={INITIAL_DEFORESTATION}
+            reforestation={INITIAL_REFORESTATION}
+            selectedTarget={mapTargetCoord}
+            onOpenVolunteerDispatch={handleOpenVolunteer}
+          />
+        </section>
+
+        {/* SATELLITE COMPARISON (BEFORE & AFTER SLIDER) */}
+        <section id="comparison-section">
+          <DeforestationComparison onOpenVolunteer={handleOpenVolunteer} />
+        </section>
+
+        {/* REBOISASI & VOLUNTEER SECTION */}
+        <section id="volunteer-section">
+          <VolunteerSection
+            onOpenVolunteerForm={handleOpenVolunteer}
+            onOpenAdoptModal={handleOpenAdopt}
+          />
+        </section>
       </main>
+
+      {/* FOOTER */}
+      <Footer />
+
+      {/* FRIENDLY GARDA BOT AI */}
+      <AiChatbot
+        isOpen={chatBotOpen}
+        onToggle={() => setChatBotOpen(!chatBotOpen)}
+        onClose={() => setChatBotOpen(false)}
+        liveHotspotsCount={hotspotsCount}
+      />
+
+      {/* MODALS */}
+      <VolunteerModal
+        isOpen={volunteerModalOpen}
+        onClose={() => setVolunteerModalOpen(false)}
+        prefilledLocation={volunteerPrefilledLocation}
+        adoptedTree={adoptedTree}
+        onVolunteerSuccess={handleVolunteerSuccess}
+      />
+
+      <ReportModal
+        isOpen={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+      />
     </div>
   );
 }
