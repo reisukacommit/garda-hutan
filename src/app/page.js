@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Navbar from "@/components/Navbar";
 import StatsOverview from "@/components/StatsOverview";
+import TelemetryPanel from "@/components/TelemetryPanel";
 import IndonesiaMap from "@/components/IndonesiaMap";
 import DeforestationComparison from "@/components/DeforestationComparison";
 import VolunteerSection from "@/components/VolunteerSection";
@@ -11,27 +12,19 @@ import ReportModal from "@/components/ReportModal";
 import AiChatbot from "@/components/AiChatbot";
 import Footer from "@/components/Footer";
 
-import {
-  INITIAL_DEFORESTATION,
-  INITIAL_REFORESTATION,
-} from "@/data/mockData";
-
-import {
-  Compass,
-  UserPlus,
-  Flame,
-  TreePine,
-  Sparkles,
-  ArrowRight,
-} from "lucide-react";
+import { Compass, UserPlus } from "lucide-react";
 
 export default function Home() {
   const [hotspots, setHotspots] = useState([]);
-  const [hotspotsCount, setHotspotsCount] = useState(569);
-  const [isLoading, setIsLoading] = useState(true);
+  const [hotspotsCount, setHotspotsCount] = useState(null);
+  const [hotspotMetrics, setHotspotMetrics] = useState(null);
+  const [priorityRegions, setPriorityRegions] = useState([]);
+  const [isLoadingHotspots, setIsLoadingHotspots] = useState(true);
 
-  // Spasial Target untuk FlyTo
-  const [mapTargetCoord, setMapTargetCoord] = useState(null);
+  const [telemetryData, setTelemetryData] = useState(null);
+  const [isLoadingTelemetry, setIsLoadingTelemetry] = useState(true);
+
+  const [mapTargetCoord] = useState(null);
 
   // Modals state
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
@@ -40,33 +33,86 @@ export default function Home() {
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [chatBotOpen, setChatBotOpen] = useState(false);
 
-  // Real-time volunteer stats
-  const [repairedAreaHa, setRepairedAreaHa] = useState(86320);
-  const [treesPlanted, setTreesPlanted] = useState(2450800);
-  const [volunteersCount, setVolunteersCount] = useState(14820);
-
-  // FETCH REAL NASA FIRMS HOTSPOTS
+  // Fetch real NASA FIRMS hotspots
   useEffect(() => {
-    async function loadLiveData() {
-      setIsLoading(true);
+    async function loadLiveHotspots() {
+      setIsLoadingHotspots(true);
       try {
         const res = await fetch("/api/hotspots");
         if (res.ok) {
           const json = await res.json();
-          if (json.data && json.data.length > 0) {
-            setHotspots(json.data);
-            setHotspotsCount(json.count || json.data.length);
-          }
+          setHotspots(json.data || []);
+          setHotspotsCount(json.count ?? (json.data ? json.data.length : 0));
+          setHotspotMetrics(json.metrics || null);
+          setPriorityRegions((json.provinceBreakdown || []).slice(0, 6));
         }
       } catch (err) {
-        console.error("Garda Hutan API fetch error:", err);
+        console.error("Garda Hutan hotspots fetch error:", err);
       } finally {
-        setIsLoading(false);
+        setIsLoadingHotspots(false);
       }
     }
 
-    loadLiveData();
+    loadLiveHotspots();
   }, []);
+
+  // Fetch real Open-Meteo weather & air quality telemetry
+  const loadLiveTelemetry = useCallback(async () => {
+    try {
+      const res = await fetch("/api/telemetry");
+      if (res.ok) {
+        const json = await res.json();
+        setTelemetryData(json);
+      }
+    } catch (err) {
+      console.error("Garda Hutan telemetry fetch error:", err);
+    } finally {
+      setIsLoadingTelemetry(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/telemetry");
+        if (res.ok && active) {
+          const json = await res.json();
+          setTelemetryData(json);
+        }
+      } catch (err) {
+        console.error("Garda Hutan telemetry fetch error:", err);
+      } finally {
+        if (active) setIsLoadingTelemetry(false);
+      }
+    })();
+    const timer = setInterval(loadLiveTelemetry, 10 * 60 * 1000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [loadLiveTelemetry]);
+
+  const weatherSummary = useMemo(() => {
+    const stations = telemetryData?.stations?.filter((s) => s.status === "ONLINE") || [];
+    if (stations.length === 0) return null;
+
+    const temps = stations.map((s) => s.temp).filter((t) => t != null);
+    const avgTemp = temps.length
+      ? (temps.reduce((acc, t) => acc + t, 0) / temps.length).toFixed(1)
+      : null;
+
+    const aqiStations = stations.filter((s) => s.usAqi != null);
+    const maxAqiStation = aqiStations.length
+      ? aqiStations.reduce((max, s) => (s.usAqi > max.usAqi ? s : max), aqiStations[0])
+      : null;
+
+    const highRiskCount = stations.filter(
+      (s) => s.fireRisk === "TINGGI" || s.fireRisk === "EKSTREM"
+    ).length;
+
+    return { avgTemp, maxAqiStation, highRiskCount };
+  }, [telemetryData]);
 
   const handleOpenVolunteer = (loc = "") => {
     setAdoptedTree(null);
@@ -80,69 +126,78 @@ export default function Home() {
     setVolunteerModalOpen(true);
   };
 
-  const handleVolunteerSuccess = () => {
-    setVolunteersCount((v) => v + 1);
-    setTreesPlanted((t) => t + 1);
-  };
-
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#080d14] text-slate-900 dark:text-zinc-100 font-sans selection:bg-emerald-600 selection:text-white transition-colors duration-150">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#090d12] text-slate-900 dark:text-slate-100 font-sans selection:bg-emerald-600 selection:text-white transition-colors duration-150">
       {/* NAVBAR */}
       <Navbar
         onOpenReport={() => setReportModalOpen(true)}
         onOpenVolunteer={handleOpenVolunteer}
         onOpenChat={() => setChatBotOpen(true)}
-        hotspotsCount={hotspotsCount}
+        hotspotsCount={hotspotsCount ?? 0}
       />
 
-      <main className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-        {/* HERO SECTION: TRITONE, FLAT & MODERN */}
-        <section className="text-center max-w-3xl mx-auto space-y-4 pt-2">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-500/30 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+      {/* HERO SECTION */}
+      <section
+        id="hero-section"
+        className="relative overflow-hidden bg-gradient-to-b from-emerald-50/70 via-slate-50 to-slate-50 dark:from-emerald-950/20 dark:via-[#090d12] dark:to-[#090d12] border-b border-slate-200/70 dark:border-zinc-800/60"
+      >
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 text-center space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/70 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Pantauan Satelit NASA &amp; Restorasi Hutan Indonesia</span>
+            <span>Pantauan Satelit &amp; Cuaca Real-Time</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight max-w-4xl mx-auto">
             Pantau Kebakaran Hutan &amp;{" "}
             <span className="text-emerald-600 dark:text-emerald-400">
               Pulihkan Hutan Kita
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            Sistem pemantauan titik api real-time satelit NASA, deteksi penggundulan hutan, dan aksi nyata relawan untuk reboisasi penanaman pohon di seluruh Indonesia.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
+            Pantau kondisi hutan Indonesia, titik api, cuaca &amp; kualitas udara, serta aksi relawan reboisasi secara real-time.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
               href="#map-section"
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-all shadow-md flex items-center gap-1.5"
+              className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-md hover:shadow-lg flex items-center gap-2"
             >
               <Compass className="w-4 h-4" />
               <span>Buka Peta &amp; Heatmap</span>
             </a>
-
             <button
               onClick={() => handleOpenVolunteer()}
-              className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-zinc-700 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 shadow-sm"
+              className="px-6 py-3 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-300 dark:border-zinc-700 text-slate-800 dark:text-zinc-100 font-semibold text-sm transition-all flex items-center gap-2 shadow-sm"
             >
               <UserPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Daftar Relawan Reboisasi</span>
             </button>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 3 CLEAN KPI STATS */}
+      {/* MAIN CONTENT CONTAINER (Consistent padding & max-width across all sections) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14 sm:space-y-20">
+        {/* 3 REAL-TIME KPI STATS */}
         <StatsOverview
           hotspotsCount={hotspotsCount}
-          repairedAreaHa={repairedAreaHa}
-          plantedTrees={treesPlanted}
-          volunteersCount={volunteersCount}
+          criticalFires={hotspotMetrics?.criticalFires ?? null}
+          peakFrpMw={hotspotMetrics?.peakFrpMw ?? null}
+          topProvince={priorityRegions[0] || null}
+          weatherSummary={weatherSummary}
+          isLoading={isLoadingHotspots}
+        />
+
+        {/* REAL-TIME WEATHER & AIR QUALITY TELEMETRY */}
+        <TelemetryPanel
+          externalData={telemetryData}
+          externalLoading={isLoadingTelemetry}
+          onExternalRefresh={loadLiveTelemetry}
         />
 
         {/* THE INTERACTIVE MAP SECTION */}
-        <section id="map-section" className="space-y-3">
+        <section id="map-section" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 dark:border-zinc-800/80 pb-3">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">
@@ -150,7 +205,7 @@ export default function Home() {
                 <span>Peta Interaktif Spasial Indonesia</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                Peta Titik Api &amp; Heatmap Karhutla Real-Time
+                Peta Titik Api &amp; Sebaran Panas Real-Time
               </h2>
             </div>
             <span className="text-xs text-slate-500 dark:text-zinc-400">
@@ -158,17 +213,14 @@ export default function Home() {
             </span>
           </div>
 
-          {/* Full Interactive Map */}
           <IndonesiaMap
             hotspots={hotspots}
-            deforestation={INITIAL_DEFORESTATION}
-            reforestation={INITIAL_REFORESTATION}
             selectedTarget={mapTargetCoord}
             onOpenVolunteerDispatch={handleOpenVolunteer}
           />
         </section>
 
-        {/* SATELLITE COMPARISON (BEFORE & AFTER SLIDER) */}
+        {/* REAL BEFORE & AFTER COMPARISON SLIDER */}
         <section id="comparison-section">
           <DeforestationComparison onOpenVolunteer={handleOpenVolunteer} />
         </section>
@@ -178,6 +230,8 @@ export default function Home() {
           <VolunteerSection
             onOpenVolunteerForm={handleOpenVolunteer}
             onOpenAdoptModal={handleOpenAdopt}
+            priorityRegions={priorityRegions}
+            hotspotsCount={hotspotsCount ?? 0}
           />
         </section>
       </main>
@@ -190,7 +244,7 @@ export default function Home() {
         isOpen={chatBotOpen}
         onToggle={() => setChatBotOpen(!chatBotOpen)}
         onClose={() => setChatBotOpen(false)}
-        liveHotspotsCount={hotspotsCount}
+        liveHotspotsCount={hotspotsCount ?? 0}
       />
 
       {/* MODALS */}
@@ -199,7 +253,6 @@ export default function Home() {
         onClose={() => setVolunteerModalOpen(false)}
         prefilledLocation={volunteerPrefilledLocation}
         adoptedTree={adoptedTree}
-        onVolunteerSuccess={handleVolunteerSuccess}
       />
 
       <ReportModal

@@ -1,5 +1,5 @@
 {
-  "/api/chat/route": "app/api/chat/route.js",
   "/api/hotspots/route": "app/api/hotspots/route.js",
+  "/api/telemetry/route": "app/api/telemetry/route.js",
   "/page": "app/page.js"
 }

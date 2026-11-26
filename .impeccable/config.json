@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/app/page.js"
+        ],
+        "createdAt": "2026-11-26T08:21:59.112Z",
+        "reason": "confident false positive: neutral slate-900 on slate-50 and slate-100 on #090d12 root theme background"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/app/layout.js"
+        ],
+        "createdAt": "2026-11-26T08:32:09.511Z",
+        "reason": "confident false positive: neutral slate-900 on slate-50 and slate-100 on #090d12 body theme background"
+      }
+    ]
+  }
+}

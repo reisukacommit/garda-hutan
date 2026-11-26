@@ -6,25 +6,74 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --card-bg: #ffffff;
+  --card-bg-hover: #fafbfc;
+  --card-border: #e2e8f0;
+  --card-border-hover: #cbd5e1;
+  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --card-shadow-hover: 0 4px 16px rgba(15, 23, 42, 0.10);
+  --nav-bg: #101828;
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --hero-bg: linear-gradient(135deg, #101828 0%, #16203a 50%, #0d1526 100%);
+  --accent-emerald: #059669;
+  --accent-emerald-light: #10b981;
+  --accent-emerald-bg: #ecfdf5;
+  --accent-red: #dc2626;
+  --accent-red-light: #ef4444;
+  --accent-red-bg: #fef2f2;
+  --accent-amber: #f59e0b;
+  --accent-amber-bg: #fffbeb;
+  --accent-blue: #3b82f6;
+  --accent-blue-bg: #eff6ff;
+  --muted: #64748b;
+  --muted-foreground: #334155;
+  --border: #e2e8f0;
+  --border-hover: #cbd5e1;
+  --focus-ring: rgba(5, 150, 105, 0.35);
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
-  --background: #090d12;
-  --foreground: #f8fafc;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --background: #0b0f17;
+  --foreground: #f1f5f9;
+  --card-bg: #121826;
+  --card-bg-hover: #1a2336;
+  --card-border: #253048;
+  --card-border-hover: #334155;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --nav-bg: #0b0f17;
+  --nav-border: rgba(255, 255, 255, 0.06);
+  --hero-bg: linear-gradient(135deg, #0b0f17 0%, #101828 50%, #080d14 100%);
+  --accent-emerald: #10b981;
+  --accent-emerald-light: #34d399;
+  --accent-emerald-bg: #064e3b;
+  --accent-red: #ef4444;
+  --accent-red-light: #f87171;
+  --accent-red-bg: #450a0a;
+  --accent-amber: #f59e0b;
+  --accent-amber-bg: #78350f;
+  --accent-blue: #3b82f6;
+  --accent-blue-bg: #1d4ed8;
+  --muted: #94a3b8;
+  --muted-foreground: #94a3b8;
+  --border: #253048;
+  --border-hover: #334155;
+  --focus-ring: rgba(16, 185, 129, 0.4);
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Custom Scrollbar */
@@ -36,66 +85,92 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: var(--muted);
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #334155;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #059669;
+  background: var(--accent-emerald);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #10b981;
+  background: var(--accent-emerald);
 }
 
-/* Leaflet Container Strict Resizing & Stacking Context Isolation Fix */
+/* Skip Link for Accessibility */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--accent-emerald);
+  color: white;
+  padding: 8px 16px;
+  z-index: 9999;
+  border-radius: var(--radius-sm);
+  transition: top 0.2s;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+/* Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--accent-emerald);
+  outline-offset: 2px;
+}
+
+/* Leaflet Container: isolation keeps internal pane z-indexes scoped below Navbar & Modals */
 .leaflet-container {
   width: 100% !important;
   height: 100% !important;
-  background: #111822 !important;
   font-family: inherit;
-  border-radius: 1rem;
-  /* Create a new stacking context so Leaflet z-indices are scoped inside */
+  border-radius: var(--radius-lg);
   isolation: isolate;
   z-index: 0 !important;
   position: relative;
 }
 
-/* Clamp all Leaflet internal panes so they never escape their container */
-.leaflet-map-pane,
-.leaflet-tile-pane,
-.leaflet-overlay-pane,
-.leaflet-shadow-pane,
-.leaflet-marker-pane,
-.leaflet-tooltip-pane,
-.leaflet-popup-pane,
-.leaflet-pane {
-  z-index: auto !important;
-  position: absolute;
+.leaflet-tile-pane {
+  z-index: 200 !important;
 }
 
-/* Keep controls (zoom, attribution) on top inside the map, but NOT above the page */
+.leaflet-overlay-pane {
+  z-index: 400 !important;
+}
+
+.leaflet-shadow-pane {
+  z-index: 500 !important;
+}
+
+.leaflet-marker-pane {
+  z-index: 600 !important;
+}
+
+.leaflet-tooltip-pane {
+  z-index: 650 !important;
+}
+
+.leaflet-popup-pane {
+  z-index: 900 !important;
+  transform: translate3d(0, 0, 0);
+}
+
+.leaflet-popup {
+  z-index: 900 !important;
+}
+
 .leaflet-top,
 .leaflet-bottom {
   z-index: 10 !important;
   position: absolute;
 }
 
-/* The wrapping map canvas must also be a stacking context */
 .map-canvas-wrapper {
   position: relative;
   isolation: isolate;
   z-index: 0;
   overflow: hidden;
-}
-
-.leaflet-tile-container {
-  will-change: transform;
-}
-
-.leaflet-tile {
-  visibility: inherit !important;
 }
 
 .leaflet-popup-content-wrapper {
@@ -119,35 +194,27 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Pulse Animations for Heat and Fire */
+/* Pulse Animations */
 @keyframes flame-pulse {
-  0% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-  }
-  70% {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
-  }
-  100% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
+  0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { transform: scale(1.15); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+  100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
 @keyframes reforest-pulse {
-  0% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  }
-  70% {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
-  }
-  100% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
+  0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+  100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .pulse-fire {
@@ -156,4 +223,19 @@ body {
 
 .pulse-reforest {
   animation: reforest-pulse 2.2s infinite;
+}
+
+/* Utility: hide scrollbar but keep scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Selection */
+::selection {
+  background: var(--accent-emerald);
+  color: white;
 }

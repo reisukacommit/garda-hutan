@@ -132,8 +132,53 @@ const STATIONS = [
         province: "Kalimantan Timur",
         lat: -1.24,
         lng: 116.86
+    },
+    {
+        id: "aceh",
+        name: "Meulaboh / Rawa Tripa (Aceh)",
+        province: "Aceh",
+        lat: 4.14,
+        lng: 96.13
     }
 ];
+function decodeWmoWeather(code) {
+    if (code == null) return {
+        label: "Tidak diketahui",
+        category: "unknown"
+    };
+    if (code === 0) return {
+        label: "Cerah",
+        category: "clear"
+    };
+    if (code <= 3) return {
+        label: code === 1 ? "Cerah Berawan" : code === 2 ? "Berawan Sebagian" : "Berawan",
+        category: "cloudy"
+    };
+    if (code === 45 || code === 48) return {
+        label: "Berkabut / Asap",
+        category: "fog"
+    };
+    if (code >= 51 && code <= 57) return {
+        label: "Gerimis",
+        category: "rain"
+    };
+    if (code >= 61 && code <= 67) return {
+        label: code >= 65 ? "Hujan Lebat" : "Hujan Ringan",
+        category: "rain"
+    };
+    if (code >= 80 && code <= 82) return {
+        label: "Hujan Deras",
+        category: "rain"
+    };
+    if (code >= 95) return {
+        label: "Badai Petir",
+        category: "storm"
+    };
+    return {
+        label: "Berawan",
+        category: "cloudy"
+    };
+}
 async function GET() {
     try {
         const telemetryResults = await Promise.all(STATIONS.map(async (st)=>{
@@ -144,7 +189,7 @@ async function GET() {
                             revalidate: 600
                         }
                     }),
-                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&timezone=Asia%2FJakarta`, {
+                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m&timezone=Asia%2FJakarta`, {
                         next: {
                             revalidate: 600
                         }
@@ -152,24 +197,37 @@ async function GET() {
                 ]);
                 const aqiData = aqiRes.ok ? await aqiRes.json() : null;
                 const weatherData = weatherRes.ok ? await weatherRes.json() : null;
-                const pm25 = aqiData?.current?.pm2_5 ?? 15.0;
-                const pm10 = aqiData?.current?.pm10 ?? 25.0;
-                const usAqi = aqiData?.current?.us_aqi ?? Math.round(pm25 * 3.5);
-                const co = aqiData?.current?.carbon_monoxide ?? 180;
-                const temp = weatherData?.current?.temperature_2m ?? 31.5;
-                const humidity = weatherData?.current?.relative_humidity_2m ?? 72;
-                const windSpeed = weatherData?.current?.wind_speed_10m ?? 8.5;
-                const windDir = weatherData?.current?.wind_direction_10m ?? 180;
-                // Hitung FDRS (Fire Danger Rating System)
+                if (!aqiData?.current && !weatherData?.current) {
+                    throw new Error("Empty Open-Meteo response");
+                }
+                const pm25 = aqiData?.current?.pm2_5 ?? null;
+                const pm10 = aqiData?.current?.pm10 ?? null;
+                const usAqi = aqiData?.current?.us_aqi ?? null;
+                const co = aqiData?.current?.carbon_monoxide ?? null;
+                const temp = weatherData?.current?.temperature_2m ?? null;
+                const feelsLike = weatherData?.current?.apparent_temperature ?? null;
+                const humidity = weatherData?.current?.relative_humidity_2m ?? null;
+                const precipitation = weatherData?.current?.precipitation ?? null;
+                const cloudCover = weatherData?.current?.cloud_cover ?? null;
+                const weatherCode = weatherData?.current?.weather_code ?? null;
+                const windSpeed = weatherData?.current?.wind_speed_10m ?? null;
+                const windDir = weatherData?.current?.wind_direction_10m ?? null;
+                const weatherInfo = decodeWmoWeather(weatherCode);
+                // Hitung FDRS (Fire Danger Rating System) dari suhu & kelembapan nyata
                 let fireRisk = "RENDAH";
-                if (humidity < 60 && temp > 33) fireRisk = "EKSTREM";
-                else if (humidity < 70 && temp > 31) fireRisk = "TINGGI";
-                else if (temp > 29) fireRisk = "SEDANG";
-                let airQualityStatus = "BAIK";
-                if (usAqi > 200) airQualityStatus = "BERBAHAYA";
-                else if (usAqi > 150) airQualityStatus = "SANGAT TIDAK SEHAT";
-                else if (usAqi > 100) airQualityStatus = "TIDAK SEHAT";
-                else if (usAqi > 50) airQualityStatus = "SEDANG";
+                if (humidity != null && temp != null) {
+                    if (humidity < 60 && temp > 33) fireRisk = "EKSTREM";
+                    else if (humidity < 70 && temp > 31) fireRisk = "TINGGI";
+                    else if (temp > 29 && humidity < 80) fireRisk = "SEDANG";
+                }
+                let airQualityStatus = "N/A";
+                if (usAqi != null) {
+                    if (usAqi > 200) airQualityStatus = "BERBAHAYA";
+                    else if (usAqi > 150) airQualityStatus = "SANGAT TIDAK SEHAT";
+                    else if (usAqi > 100) airQualityStatus = "TIDAK SEHAT";
+                    else if (usAqi > 50) airQualityStatus = "SEDANG";
+                    else airQualityStatus = "BAIK";
+                }
                 return {
                     ...st,
                     status: "ONLINE",
@@ -179,33 +237,45 @@ async function GET() {
                     co,
                     airQualityStatus,
                     temp,
+                    feelsLike,
                     humidity,
+                    precipitation,
+                    cloudCover,
+                    weatherCode,
+                    weatherLabel: weatherInfo.label,
+                    weatherCategory: weatherInfo.category,
                     windSpeed,
                     windDir,
                     fireRisk,
-                    updatedAt: aqiData?.current?.time || new Date().toISOString()
+                    updatedAt: weatherData?.current?.time || aqiData?.current?.time || new Date().toISOString()
                 };
-            } catch (e) {
+            } catch  {
                 return {
                     ...st,
                     status: "OFFLINE",
-                    pm25: 14.5,
-                    pm10: 22.0,
-                    usAqi: 55,
-                    co: 160,
-                    airQualityStatus: "SEDANG",
-                    temp: 30.5,
-                    humidity: 75,
-                    windSpeed: 6.0,
-                    windDir: 160,
-                    fireRisk: "SEDANG",
+                    pm25: null,
+                    pm10: null,
+                    usAqi: null,
+                    co: null,
+                    airQualityStatus: "OFFLINE",
+                    temp: null,
+                    feelsLike: null,
+                    humidity: null,
+                    precipitation: null,
+                    cloudCover: null,
+                    weatherCode: null,
+                    weatherLabel: "Offline",
+                    weatherCategory: "unknown",
+                    windSpeed: null,
+                    windDir: null,
+                    fireRisk: "N/A",
                     updatedAt: new Date().toISOString()
                 };
             }
         }));
         return __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$server$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__["NextResponse"].json({
             success: true,
-            source: "Open-Meteo European Atmosphere Monitoring & WMO Ground Stations",
+            source: "Open-Meteo Weather Forecast & European Atmosphere Monitoring (Real-Time)",
             timestamp: new Date().toISOString(),
             stations: telemetryResults
         });

@@ -267,31 +267,37 @@ export default function CommandCockpit({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {deforestation.map((d) => (
-              <div
-                key={d.id}
-                onClick={() => onFlyToCoord && onFlyToCoord({ lat: d.lat, lng: d.lng })}
-                className="bg-[#070a0e] p-3 rounded-lg border border-zinc-800 hover:border-amber-500/50 transition-all cursor-pointer space-y-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-white text-xs">{d.name}</h4>
-                  <span className="text-[9px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-800 font-bold">
-                    {d.severity}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[10px] text-zinc-400">
-                  <span>LOKASI: {d.regency}, {d.province}</span>
-                  <span className="text-red-400 font-bold">HILANG: {d.areaHa.toLocaleString("id-ID")} Ha</span>
-                </div>
-                <p className="text-[10px] text-zinc-400 leading-relaxed bg-[#0d131a] p-2 rounded">
-                  <strong className="text-zinc-300">FAKTOR: </strong> {d.cause}
-                </p>
-                <div className="flex justify-between items-center pt-1 text-[10px]">
-                  <span className="text-zinc-500">{d.lastAlert}</span>
-                  <span className="text-amber-400 font-bold">KANOPY HILANG: {d.canopyLoss}</span>
-                </div>
+            {deforestation.length === 0 ? (
+              <div className="p-3 text-center text-[11px] text-zinc-500 dark:text-zinc-600 bg-[#0d131a] rounded-lg border border-zinc-800/80">
+                Tidak ada zona deforestasi real-time. Layanan seperti GLAD Global Forest Watch butuh kunci API tersendiri.
               </div>
-            ))}
+            ) : (
+              deforestation.map((d) => (
+                <div
+                  key={d.id}
+                  onClick={() => onFlyToCoord && onFlyToCoord({ lat: d.lat, lng: d.lng })}
+                  className="bg-[#070a0e] p-3 rounded-lg border border-zinc-800 hover:border-amber-500/50 transition-all cursor-pointer space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-white text-xs">{d.name}</h4>
+                    <span className="text-[9px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-800 font-bold">
+                      {d.severity}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[10px] text-zinc-400">
+                    <span>LOKASI: {d.regency}, {d.province}</span>
+                    <span className="text-red-400 font-bold">HILANG: {d.areaHa.toLocaleString("id-ID")} Ha</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 leading-relaxed bg-[#0d131a] p-2 rounded">
+                    <strong className="text-zinc-300">FAKTOR: </strong> {d.cause}
+                  </p>
+                  <div className="flex justify-between items-center pt-1 text-[10px] text-zinc-400">
+                    <span className="text-zinc-500">{d.lastAlert}</span>
+                    <span className="text-amber-400 font-bold">KANAPI HILANG: {d.canopyLoss}</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -301,7 +307,10 @@ export default function CommandCockpit({
         <div className="p-4 space-y-3">
           <div className="flex items-center justify-between text-xs border-b border-zinc-800/80 pb-2">
             <div className="text-[11px] text-zinc-400">
-              TOTAL HUTAN PULIH: <strong className="text-emerald-400 font-bold">86.320 Ha</strong> &bull; POHON TERTANAM: <strong className="text-emerald-400 font-bold">2.450.800+</strong>
+<span className="text-[11px] text-zinc-400">
+              Data progres penanaman &amp; pohon TIDAK tersedia real-time &mdash; tidak ada API publik gratis
+              untuk statistik reboisasi. Angka 86.320 Ha / 2.450.800+ di atas adalah data contoh (bukan data nyata).
+            </span>
             </div>
             <button
               onClick={() => onOpenVolunteerModal && onOpenVolunteerModal()}
@@ -312,41 +321,48 @@ export default function CommandCockpit({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {reforestation.map((r) => (
-              <div
-                key={r.id}
-                className="bg-[#070a0e] p-3 rounded-lg border border-zinc-800 space-y-2 hover:border-emerald-600/50 transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-white text-xs">{r.name}</h4>
-                  <span className="text-[10px] text-emerald-400 font-bold">
-                    {r.progress}% SELESAI
-                  </span>
-                </div>
-                <div className="text-[10px] text-zinc-400">
-                  📍 {r.regency}, {r.province} &bull; Mitra: {r.leadPartner}
-                </div>
-                <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-emerald-500 h-full rounded-full"
-                    style={{ width: `${r.progress}%` }}
-                  />
-                </div>
-                <div className="flex justify-between items-center text-[10px] text-zinc-400 pt-1">
-                  <span>TERTULIS: {r.plantedTrees.toLocaleString("id-ID")} POHON</span>
-                  <span className="text-white font-bold">{r.volunteersCount} RELAWAN SIAGA</span>
-                </div>
-                <div className="flex justify-between items-center pt-1 border-t border-zinc-800/80 text-[10px]">
-                  <span className="text-zinc-500">AKSI: {r.nextActionDate}</span>
-                  <button
-                    onClick={() => onOpenVolunteerModal && onOpenVolunteerModal(r.name)}
-                    className="text-[10px] bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-bold"
-                  >
-                    GABUNG SEKTOR INI
-                  </button>
-                </div>
+            {reforestation.length === 0 ? (
+              <div className="p-3 text-center text-[11px] text-zinc-500 dark:text-zinc-600 bg-[#0d131a] rounded-lg border border-zinc-800/80">
+                Data progres penanaman / reboisasi TIDAK tersedia real-time (tidak ada API publik gratis untuk
+                statistik ini). Jumlah relawan tersimpan dalam form Pendaftaran Relawan, bukan dalam database ini.
               </div>
-            ))}
+            ) : (
+              reforestation.map((r) => (
+                <div
+                  key={r.id}
+                  className="bg-[#070a0e] p-3 rounded-lg border border-zinc-800 space-y-2 hover:border-emerald-600/50 transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-white text-xs">{r.name}</h4>
+                    <span className="text-[10px] text-emerald-400 font-bold">
+                      {r.progress}% SELESAI
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-zinc-400">
+                    📍 {r.regency}, {r.province} &bull; Mitra: {r.leadPartner}
+                  </div>
+                  <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-emerald-500 h-full rounded-full"
+                      style={{ width: `${r.progress}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between items-center text-[10px] text-zinc-400 pt-1">
+                    <span>TERTULIS: {r.plantedTrees.toLocaleString("id-ID")} POHON</span>
+                    <span className="text-white font-bold">{r.volunteersCount} RELAWAN SIAGA</span>
+                  </div>
+                  <div className="flex justify-between items-center pt-1 border-t border-zinc-800/80 text-[10px]">
+                    <span className="text-zinc-500">AKSI: {r.nextActionDate}</span>
+                    <button
+                      onClick={() => onOpenVolunteerModal && onOpenVolunteerModal(r.name)}
+                      className="text-[10px] bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded font-bold"
+                    >
+                      GABUNG SEKTOR INI
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

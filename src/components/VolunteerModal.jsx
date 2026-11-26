@@ -98,7 +98,7 @@ export default function VolunteerModal({
               <p className="text-[11px] text-zinc-400">
                 {ticketData
                   ? "ID Relawan resmi telah diterbitkan"
-                  : "Bergabung bersama 14.800+ penjaga hutan Indonesia"}
+                  : "Pendaftaran relawan aksi reboisasi"}
               </p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function VolunteerModal({
                       {adoptedTree.name}
                     </span>
                     <span className="text-zinc-400">
-                      Donasi bibit: Rp {adoptedTree.priceDonation.toLocaleString("id-ID")}/pohon &bull; Garansi rawat 3 tahun
+                      {adoptedTree.habitat} &bull; {adoptedTree.idealFor}
                     </span>
                   </div>
                 </div>
@@ -257,7 +257,7 @@ export default function VolunteerModal({
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-zinc-950 font-bold text-sm transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all flex items-center justify-center gap-2"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>
@@ -269,7 +269,7 @@ export default function VolunteerModal({
           ) : (
             /* E-TICKET / E-CERTIFICATE DISPLAY */
             <div className="space-y-4">
-              <div className="relative bg-gradient-to-br from-zinc-900 via-zinc-950 to-emerald-950/80 border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl space-y-4 overflow-hidden">
+              <div className="relative bg-zinc-950 border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl space-y-4 overflow-hidden">
                 {/* Hologram Corner */}
                 <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/10 rounded-full blur-xl" />
 

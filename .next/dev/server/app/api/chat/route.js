@@ -1,7 +1,7 @@
 var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/chat/route.js")
-R.c("server/chunks/node_modules_06ov7q5ojj2p1._.js")
+R.c("server/chunks/node_modules_11tf_u-d9att6._.js")
 R.c("server/chunks/node_modules_next_0flght52n9o_r._.js")
-R.c("server/chunks/[root-of-the-server]__1nxeehq-mqmz_._.js")
+R.c("server/chunks/[root-of-the-server]__1exmrs08h3o4s._.js")
 R.c("server/chunks/_next-internal_server_app_api_chat_route_actions_1d_pld-q5t3gy.js")
 R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/src/app/api/chat/route.js [app-route] (ecmascript)\" } [app-route] (ecmascript)")
 module.exports=R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/src/app/api/chat/route.js [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

@@ -746,7 +746,7 @@ export const TREE_SPECIES_CATALOG = [
     habitat: "Lahan Gambut Kalimantan & Sumatera",
     carbonAbsorption: "Tinggi & Menahan Air Gambut",
     lifespan: "100+ tahun",
-    idealFor: "Restorasi Khusus Kubah Gambut Pasca Karhutla",
+    idealFor: "Restorasi Khusus Kubah Gambut Pasca Kebakaran",
     priceDonation: 20000,
     badge: "Penyelamat Gambut",
     icon: "🌿",

@@ -43,13 +43,8 @@ export default function ReportModal({ isOpen, onClose }) {
         },
         (error) => {
           console.warn("GPS error:", error);
-          // Fallback coordinate contoh Palangka Raya
-          setReportData((prev) => ({
-            ...prev,
-            latitude: "-2.2152",
-            longitude: "113.9168",
-          }));
           setIsDetectingGps(false);
+          alert("Gagal mendeteksi lokasi GPS. Izinkan akses lokasi atau isi koordinat secara manual.");
         }
       );
     } else {
@@ -73,7 +68,7 @@ export default function ReportModal({ isOpen, onClose }) {
             </div>
             <div>
               <h3 className="text-base font-black text-white">
-                Lapor Karhutla &amp; Deforestasi
+                Lapor Kebakaran &amp; Deforestasi
               </h3>
               <p className="text-[11px] text-zinc-400">
                 Peringatan dini masyarakat untuk verifikasi lapangan cepat

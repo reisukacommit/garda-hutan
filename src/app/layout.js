@@ -1,20 +1,21 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
 export const metadata = {
   title: "Garda Hutan — Monitoring Kebakaran Hutan, Deforestasi & Aksi Reboisasi",
   description:
-    "Platform terpadu pemantauan kebakaran hutan (karhutla), deteksi penggundulan hutan (deforestasi) di Indonesia dengan heatmap spasial, aksi volunteer penanaman ulang pohon, dan asisten cerdas GardaBot AI.",
+    "Platform terpadu pemantauan hutan Indonesia: deteksi titik api, pemantauan cuaca & kualitas udara, komparasi deforestasi, aksi relawan reboisasi, dan asisten cerdas GardaBot AI.",
 };
 
 export default function RootLayout({ children }) {
@@ -22,7 +23,7 @@ export default function RootLayout({ children }) {
     <html
       lang="id"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
       <head>
         <script
