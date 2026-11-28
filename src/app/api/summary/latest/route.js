@@ -12,6 +12,9 @@ export async function GET() {
         { status: 503 }
       );
     }
+    if (summary.status === "menyiapkan") {
+      return NextResponse.json({ success: true, status: "menyiapkan", message: summary.message });
+    }
     return NextResponse.json({ success: true, ...summary });
   } catch (error) {
     console.error("Summary latest route error:", error?.message || error);

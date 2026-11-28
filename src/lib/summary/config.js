@@ -29,7 +29,8 @@ export const SUMMARY_TTL_HOURS = Number(process.env.SUMMARY_TTL_HOURS) || 3;
 export const SUMMARY_STALE_HOURS = 6;
 export const SUMMARY_HISTORY_LIMIT = 30;
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
+export const DEFAULT_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash"];
 
 export const STATUS_LEVEL_THRESHOLDS = {
   perlu_perhatian: {

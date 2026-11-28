@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Sparkles, AlertTriangle, Clock, RefreshCw, Info, CheckCircle2 } from "lucide-react";
 
 const STATUS_STYLES = {
@@ -31,10 +31,9 @@ export default function AiSummaryCard() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const pollTimerRef = useRef(null);
 
   const loadSummary = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await fetch("/api/summary/latest");
       if (!res.ok) {
@@ -44,44 +43,31 @@ export default function AiSummaryCard() {
       if (!json.success) {
         throw new Error(json.error || "Ringkasan tidak tersedia");
       }
-      setSummary(json);
+
+      if (json.status === "menyiapkan") {
+        // Status awal sedang disiapkan di background: tetap skeleton dan polling ringan
+        setLoading(true);
+        if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = setTimeout(() => {
+          loadSummary();
+        }, 3000);
+      } else {
+        setSummary(json);
+        setError(null);
+        setLoading(false);
+      }
     } catch (err) {
       setError(err?.message || "Gagal memuat ringkasan kondisi terkini");
-    } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch("/api/summary/latest");
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const json = await res.json();
-        if (!json.success) {
-          throw new Error(json.error || "Ringkasan tidak tersedia");
-        }
-        if (active) {
-          setSummary(json);
-          setError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(err?.message || "Gagal memuat ringkasan kondisi terkini");
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    })();
+    loadSummary();
     return () => {
-      active = false;
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
     };
-  }, []);
+  }, [loadSummary]);
 
   if (loading) {
     return (
@@ -128,7 +114,11 @@ export default function AiSummaryCard() {
         </div>
         <button
           type="button"
-          onClick={loadSummary}
+          onClick={() => {
+            setLoading(true);
+            setError(null);
+            loadSummary();
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:border-emerald-500 transition-colors self-start sm:self-center"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -161,7 +151,10 @@ export default function AiSummaryCard() {
             <span>Status: {statusStyle.label}</span>
           </span>
           {isTemplate && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[10px] font-semibold text-slate-600 dark:text-zinc-400">
+            <span
+              title={summary.fallback_reason ? `Alasan: ${summary.fallback_reason}` : undefined}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[10px] font-semibold text-slate-600 dark:text-zinc-400 cursor-help"
+            >
               <CheckCircle2 className="w-3 h-3" />
               <span>Template Deterministik</span>
             </span>

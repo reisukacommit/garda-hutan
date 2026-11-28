@@ -24,15 +24,13 @@ PENTING: Tidak ada API publik real-time untuk data progres penanaman/reboisasi a
 
     if (apiKey) {
       try {
-        const { createGoogleGenerativeAI } = await import("@ai-sdk/google");
-        const { generateText } = await import("ai");
-        const google = createGoogleGenerativeAI({ apiKey });
+        const { callGeminiWithFallback } = await import("@/lib/summary/narrate");
         const systemPrompt = `Anda "GardaBot AI", asisten pemantauan Garda Hutan Indonesia. Jawab dengan Markdown, ramah, dan jujur. Anda HANYA boleh memberi angka yang berasal dari data real-time berikut. Untuk hal di luar jangkauan data, akui keterbatasan dengan jelas.
 
 ${fireContext}`;
 
-        const result = await generateText({
-          model: google("gemini-2.5-flash"),
+        const result = await callGeminiWithFallback({
+          apiKey,
           system: systemPrompt,
           messages: messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content })),
         });
