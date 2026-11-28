@@ -1,5 +1,6 @@
 {
   "/api/hotspots/route": "app/api/hotspots/route.js",
+  "/api/summary/latest/route": "app/api/summary/latest/route.js",
   "/api/telemetry/route": "app/api/telemetry/route.js",
   "/page": "app/page.js"
 }

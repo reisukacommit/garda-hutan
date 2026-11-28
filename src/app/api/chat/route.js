@@ -32,7 +32,7 @@ PENTING: Tidak ada API publik real-time untuk data progres penanaman/reboisasi a
 ${fireContext}`;
 
         const result = await generateText({
-          model: google("gemini-1.5-flash"),
+          model: google("gemini-2.5-flash"),
           system: systemPrompt,
           messages: messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content })),
         });

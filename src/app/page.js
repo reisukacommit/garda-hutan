@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Navbar from "@/components/Navbar";
+import AiSummaryCard from "@/components/AiSummaryCard";
 import StatsOverview from "@/components/StatsOverview";
 import TelemetryPanel from "@/components/TelemetryPanel";
 import IndonesiaMap from "@/components/IndonesiaMap";
@@ -179,15 +180,18 @@ export default function Home() {
 
       {/* MAIN CONTENT CONTAINER (Consistent padding & max-width across all sections) */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14 sm:space-y-20">
-        {/* 3 REAL-TIME KPI STATS */}
-        <StatsOverview
-          hotspotsCount={hotspotsCount}
-          criticalFires={hotspotMetrics?.criticalFires ?? null}
-          peakFrpMw={hotspotMetrics?.peakFrpMw ?? null}
-          topProvince={priorityRegions[0] || null}
-          weatherSummary={weatherSummary}
-          isLoading={isLoadingHotspots}
-        />
+        {/* AI SUMMARY & 3 REAL-TIME KPI STATS */}
+        <div className="space-y-5">
+          <AiSummaryCard />
+          <StatsOverview
+            hotspotsCount={hotspotsCount}
+            criticalFires={hotspotMetrics?.criticalFires ?? null}
+            peakFrpMw={hotspotMetrics?.peakFrpMw ?? null}
+            topProvince={priorityRegions[0] || null}
+            weatherSummary={weatherSummary}
+            isLoading={isLoadingHotspots}
+          />
+        </div>
 
         {/* REAL-TIME WEATHER & AIR QUALITY TELEMETRY */}
         <TelemetryPanel

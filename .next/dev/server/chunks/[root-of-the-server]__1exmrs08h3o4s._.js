@@ -103,7 +103,7 @@ async function POST(req) {
 - Total titik panas aktif: ${live ? live.count : "gagal mengambil"} deteksi
 - Titik kritis (FRP >= 40): ${live ? live.critical : "?"}
 - Satelit: ${live ? live.satellites.join(", ") : "?"}
-- 5 provinsi teratas: ${live ? live.top.map((t)=>`${t.province} (${t.n})`).join(", ") : "?"}
+- 5 provinsi teratas: ${live ? live.top.map((t)=>`${t.province} (${t.count})`).join(", ") : "?"}
 - Waktu pengambilan: ${live ? live.at : "?"}
 
 PENTING: Tidak ada API publik real-time untuk data progres penanaman/reboisasi atau deforestasi per lokasi. JANGAN mengarang angka seperti "X hektar sudah dipulihkan", "Y pohon tertanam", atau "Z relawan terdaftar". Jika ditanya hal itu, jelaskan dengan jujur bahwa data semacam itu tidak tersedia real-time via API publik.`;
@@ -118,7 +118,7 @@ PENTING: Tidak ada API publik real-time untuk data progres penanaman/reboisasi a
 
 ${fireContext}`;
                 const result = await generateText({
-                    model: google("gemini-1.5-flash"),
+                    model: google("gemini-2.5-flash"),
                     system: systemPrompt,
                     messages: messages.map((m)=>({
                             role: m.role === "assistant" ? "assistant" : "user",
@@ -158,7 +158,7 @@ function generateHonestResponse(query, live) {
     const critical = live ? live.critical : null;
     const top = live ? live.top : [];
     if (q.includes("update") || q.includes("kebakaran") || q.includes("karhutla") || q.includes("titik api") || q.includes("hotspot") || q.includes("titik panas")) {
-        const provList = top.length ? top.map((t, i)=>`${i + 1}. **${t.province}** &mdash; ${t.n} titik`).join("\n") : "Data belum tersedia saat ini.";
+        const provList = top.length ? top.map((t, i)=>`${i + 1}. **${t.province}** &mdash; ${t.count} titik`).join("\n") : "Data belum tersedia saat ini.";
         return `### Titik Panas Aktif (NASA FIRMS, real-time)
 
 Saat ini terdeteksi **${count != null ? count : "?"} titik panas** dari satelit VIIRS NOAA, dengan **${critical != null ? critical : "?"}** di antaranya berdaya api (FRP) tinggi.
@@ -184,7 +184,7 @@ Jika Anda ingin turun aksi, gunakan tombol **Daftar Relawan** &mdash; itu fitur 
 
 Sama seperti reboisasi, data deforestasi per lokasi secara **real-time tidak tersedia via API publik** yang saya bisa akses di sini (layanan seperti Global Forest Watch memerlukan kunci API tersendiri). Jadi saya tidak memberi angka spesifik yang berisiko tidak akurat.
 
-Yang bisa saya tunjukkan secara nyata: **sebaran titik panas** dari NASA FIRMS (indikasi aktivitas pembakaran/pembukaan lahan). Provinsi dengan titik panas terbanyak saat ini: ${top.length ? top[0].province + " (" + top[0].n + " titik)" : "lihat peta"}.`;
+Yang bisa saya tunjukkan secara nyata: **sebaran titik panas** dari NASA FIRMS (indikasi aktivitas pembakaran/pembukaan lahan). Provinsi dengan titik panas terbanyak saat ini: ${top.length ? top[0].province + " (" + top[0].count + " titik)" : "lihat peta"}.`;
     }
     if (q.includes("relawan") || q.includes("daftar") || q.includes("gabung") || q.includes("adopsi")) {
         return `### Cara Daftar Relawan
@@ -201,7 +201,7 @@ Ini adalah fitur **pendaftaran**, bukan klaim jumlah relawan yang sudah ada. Unt
 
 Data ini ditampilkan di panel **Telemetri Atmosfer** untuk 7 stasiun: Palangka Raya, Pekanbaru/Dumai, Palembang/OKI, Pontianak/Ketapang, Muaro Jambi, Merauke, dan Balikpapan/IKN.
 
-Tiap stasiun menampilkan: PM2.5, PM10, US-AQI, suhu, kelembapan, kecepatan angin, serta **risiko karhutla (FDRS)** yang dihitung dari kelembapan & suhu. Semua angka diambil langsung dari API Open-Meteo, bukan karangan.`;
+Tiap stasiun menampilkan: PM2.5, PM10, US-AQI, suhu, kelembapan, kecepatan angin, serta **risiko kebakaran (FDRS)** yang dihitung dari kelembapan & suhu. Semua angka diambil langsung dari API Open-Meteo, bukan karangan.`;
     }
     return `### Halo! Saya GardaBot AI
 

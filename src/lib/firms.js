@@ -1,13 +1,132 @@
 import dns from "dns";
+import {
+  isCriticalHotspot,
+  DEDUPE_COORD_DECIMALS,
+  DEDUPE_TIME_WINDOW_MS,
+  HIGH_CONFIDENCE_MODIS_MIN,
+  LOW_CONFIDENCE_MODIS_MAX,
+} from "./summary/config.js";
 
 try {
   dns.setDefaultResultOrder("ipv4first");
 } catch (e) {}
 
+export const FIRMS_SATELLITES = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"];
+export { isCriticalHotspot };
+
 // Cache bersama untuk semua rute (hotspots + chat) agar tidak fetch ganda & tidak divergen
 let cachedPayload = null;
 let lastCacheTime = 0;
 const CACHE_TTL_MS = 3 * 60 * 1000;
+
+// Cache terpisah untuk fetch multi-hari (facts.js) agar tidak memanggil FIRMS berulang
+const multiDayCache = new Map();
+
+export function formatSatelliteLabel(sat) {
+  return sat.replace("_NRT", "").replace(/_/g, " ");
+}
+
+export function parseFirmsTimestampMs(acqDate, acqTimeRaw) {
+  if (!acqDate) return null;
+  const padded = String(acqTimeRaw || "0000").trim().padStart(4, "0");
+  const hh = padded.slice(0, 2);
+  const mm = padded.slice(2, 4);
+  const ms = Date.parse(`${acqDate}T${hh}:${mm}:00Z`);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+export function normalizeConfidence(rawConf) {
+  const val = String(rawConf ?? "n").trim().toLowerCase();
+  if (val === "h" || val === "high") return "high";
+  if (val === "l" || val === "low") return "low";
+  if (val === "n" || val === "nominal") return "nominal";
+  const num = Number(val);
+  if (!Number.isNaN(num)) {
+    if (num >= HIGH_CONFIDENCE_MODIS_MIN) return "high";
+    if (num < LOW_CONFIDENCE_MODIS_MAX) return "low";
+    return "nominal";
+  }
+  return "nominal";
+}
+
+/**
+ * Deduplikasi klasik (koordinat ~3 desimal saja) untuk mempertahankan perilaku lama dashboard.
+ */
+export function dedupeHotspotsLegacy(combined) {
+  const seen = new Set();
+  const unique = [];
+  for (const h of combined) {
+    const key = `${h.lat.toFixed(DEDUPE_COORD_DECIMALS)}_${h.lng.toFixed(DEDUPE_COORD_DECIMALS)}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(h);
+    }
+  }
+  return unique;
+}
+
+/**
+ * Deduplikasi lintas satelit berbasis koordinat (~3 desimal) dan selisih waktu <= 30 menit.
+ * Jika duplikat ditemukan dalam jendela waktu, pertahankan titik dengan FRP lebih tinggi.
+ */
+export function dedupeHotspots(
+  rows,
+  { coordDecimals = DEDUPE_COORD_DECIMALS, timeWindowMs = DEDUPE_TIME_WINDOW_MS } = {}
+) {
+  const sorted = [...rows].sort((a, b) => (a.acqTimestampMs ?? 0) - (b.acqTimestampMs ?? 0));
+  const buckets = new Map();
+  const unique = [];
+
+  for (const h of sorted) {
+    const key = `${h.lat.toFixed(coordDecimals)}_${h.lng.toFixed(coordDecimals)}`;
+    const ts = h.acqTimestampMs ?? 0;
+    const list = buckets.get(key) || [];
+    const dupIdx = list.findIndex((entry) => Math.abs(ts - (entry.item.acqTimestampMs ?? 0)) <= timeWindowMs);
+
+    if (dupIdx === -1) {
+      const outIdx = unique.length;
+      unique.push(h);
+      list.push({ item: h, outIdx });
+      buckets.set(key, list);
+    } else {
+      const existing = list[dupIdx];
+      if ((h.frp || 0) > (existing.item.frp || 0)) {
+        unique[existing.outIdx] = h;
+        list[dupIdx] = { item: h, outIdx: existing.outIdx };
+      }
+    }
+  }
+
+  return unique;
+}
+
+/**
+ * Agregasi metrik inti hotspot — satu sumber kebenaran untuk dashboard dan facts.js.
+ */
+export function aggregateHotspotMetrics(uniqueRows) {
+  const sorted = [...uniqueRows].sort((a, b) => (b.frp || 0) - (a.frp || 0));
+  const totalCount = sorted.length;
+  const criticalCount = sorted.filter(isCriticalHotspot).length;
+  const maxFrp = sorted.reduce((max, h) => Math.max(max, h.frp || 0), 0);
+  const avgBrightness = totalCount > 0 ? sorted.reduce((acc, h) => acc + (h.brightness || 0), 0) / totalCount : 0;
+
+  const provMap = {};
+  for (const h of sorted) {
+    provMap[h.province] = (provMap[h.province] || 0) + 1;
+  }
+  const provinceBreakdown = Object.entries(provMap)
+    .map(([province, count]) => ({ province, count }))
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    sorted,
+    totalCount,
+    criticalCount,
+    maxFrp: Math.round(maxFrp * 10) / 10,
+    avgBrightness: Math.round(avgBrightness * 10) / 10,
+    provinceBreakdown,
+  };
+}
 
 export async function fetchFirmsHotspots(forceRefresh = false) {
   const now = Date.now();
@@ -19,8 +138,7 @@ export async function fetchFirmsHotspots(forceRefresh = false) {
   let combined = [];
   let sourcesUsed = [];
 
-  const satellites = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"];
-  for (const sat of satellites) {
+  for (const sat of FIRMS_SATELLITES) {
     try {
       const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/${sat}/95,-11,141,6/1`;
       const res = await fetch(url, {
@@ -30,39 +148,18 @@ export async function fetchFirmsHotspots(forceRefresh = false) {
       if (!res.ok) continue;
       const csv = await res.text();
       if (csv.includes("Invalid API call") || !csv.includes("latitude")) continue;
-      const parsed = parseFirmsCsv(csv, sat.replace("_NRT", "").replace(/_/g, " "));
+      const label = formatSatelliteLabel(sat);
+      const parsed = parseFirmsCsv(csv, label);
       combined.push(...parsed);
-      sourcesUsed.push(sat.replace("_NRT", "").replace(/_/g, " "));
+      sourcesUsed.push(label);
     } catch (err) {
       console.error(`FIRMS fetch error (${sat}):`, err && err.message);
     }
   }
 
-  // dedup
-  const seen = new Set();
-  const unique = [];
-  for (const h of combined) {
-    const key = `${h.lat.toFixed(3)}_${h.lng.toFixed(3)}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      unique.push(h);
-    }
-  }
-
-  unique.sort((a, b) => (b.frp || 0) - (a.frp || 0));
-
-  const totalCount = unique.length;
-  const criticalCount = unique.filter((h) => h.frp >= 40 || h.brightness >= 340).length;
-  const maxFrp = unique.reduce((max, h) => Math.max(max, h.frp || 0), 0);
-  const avgBrightness = totalCount > 0 ? unique.reduce((acc, h) => acc + h.brightness, 0) / totalCount : 0;
-
-  const provMap = {};
-  unique.forEach((h) => {
-    provMap[h.province] = (provMap[h.province] || 0) + 1;
-  });
-  const provinceBreakdown = Object.entries(provMap)
-    .map(([province, count]) => ({ province, count }))
-    .sort((a, b) => b.count - a.count);
+  const unique = dedupeHotspotsLegacy(combined);
+  const { sorted, totalCount, criticalCount, maxFrp, avgBrightness, provinceBreakdown } =
+    aggregateHotspotMetrics(unique);
 
   const payload = {
     success: true,
@@ -72,16 +169,98 @@ export async function fetchFirmsHotspots(forceRefresh = false) {
     metrics: {
       totalHotspots: totalCount,
       criticalFires: criticalCount,
-      peakFrpMw: Math.round(maxFrp * 10) / 10,
-      avgBrightnessKelvin: Math.round(avgBrightness * 10) / 10,
+      peakFrpMw: maxFrp,
+      avgBrightnessKelvin: avgBrightness,
       activeSatellites: sourcesUsed,
     },
     provinceBreakdown,
-    data: unique,
+    data: sorted,
   };
 
   cachedPayload = payload;
   lastCacheTime = now;
+
+  return { ...payload, fromCache: false };
+}
+
+/**
+ * Mengambil data FIRMS multi-hari (maks 5 hari per panggilan API FIRMS; untuk > 5 hari digabung 2 window)
+ * dengan cache pendek bersama agar tidak memanggil FIRMS berulang.
+ */
+export async function fetchFirmsMultiDayHotspots(days = 8, forceRefresh = false) {
+  const now = Date.now();
+  const cached = multiDayCache.get(days);
+  if (!forceRefresh && cached && now - cached.fetchedAt < CACHE_TTL_MS) {
+    return { ...cached.payload, fromCache: true };
+  }
+
+  const firmsKey = process.env.NASA_FIRMS_KEY;
+  if (!firmsKey) {
+    return {
+      success: false,
+      reason: "NASA_FIRMS_KEY tidak tersedia di environment",
+      sourcesUsed: [],
+      failedSources: [...FIRMS_SATELLITES],
+      data: [],
+      fromCache: false,
+    };
+  }
+
+  const combined = [];
+  const sourcesUsed = [];
+  const failedSources = [];
+
+  const firstWindowDays = Math.min(5, Math.max(1, days));
+  const extraDays = Math.max(0, days - 5);
+  const olderDate = extraDays > 0 ? new Date(now - 5 * 86400000).toISOString().slice(0, 10) : null;
+
+  for (const sat of FIRMS_SATELLITES) {
+    const label = formatSatelliteLabel(sat);
+    let satOk = false;
+    try {
+      const urls = [`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/${sat}/95,-11,141,6/${firstWindowDays}`];
+      if (extraDays > 0 && olderDate) {
+        urls.push(
+          `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/${sat}/95,-11,141,6/${Math.min(5, extraDays)}/${olderDate}`
+        );
+      }
+
+      for (const url of urls) {
+        const res = await fetch(url, {
+          headers: { "User-Agent": "GardaHutan-Command/2.0" },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!res.ok) continue;
+        const csv = await res.text();
+        if (csv.includes("Invalid API call") || !csv.includes("latitude")) continue;
+        const parsed = parseFirmsCsv(csv, label);
+        combined.push(...parsed);
+        satOk = true;
+      }
+
+      if (satOk) {
+        sourcesUsed.push(label);
+      } else {
+        failedSources.push(label);
+      }
+    } catch (err) {
+      failedSources.push(label);
+      console.error(`FIRMS multi-day fetch error (${sat}):`, err && err.message);
+    }
+  }
+
+  const payload = {
+    success: sourcesUsed.length > 0,
+    reason: sourcesUsed.length > 0 ? null : "Semua sumber NASA FIRMS gagal diakses",
+    sourcesUsed,
+    failedSources,
+    data: combined,
+    timestamp: new Date().toISOString(),
+  };
+
+  if (payload.success) {
+    multiDayCache.set(days, { payload, fetchedAt: now });
+  }
 
   return { ...payload, fromCache: false };
 }
@@ -98,8 +277,8 @@ export async function getFirmsSummary() {
   };
 }
 
-function parseFirmsCsv(csv, satelliteLabel) {
-  const lines = csv.trim().split("\n");
+export function parseFirmsCsv(csv, satelliteLabel) {
+  const lines = csv.trim().split(/\r?\n/);
   if (lines.length <= 1) return [];
   const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
   const latIdx = headers.indexOf("latitude");
@@ -121,13 +300,10 @@ function parseFirmsCsv(csv, satelliteLabel) {
 
     const frp = parseFloat(row[frpIdx]) || 1.2;
     const brightness = parseFloat(row[brightIdx]) || 320.0;
-    const rawConf = row[confIdx] || "n";
-    const confidence =
-      rawConf === "h" || rawConf === "high" || rawConf > 80
-        ? "high"
-        : rawConf === "l" || rawConf === "low" || rawConf < 40
-        ? "low"
-        : "nominal";
+    const confidence = normalizeConfidence(row[confIdx]);
+    const acqDate = row[dateIdx] || new Date().toISOString().slice(0, 10);
+    const acqTimeRaw = row[timeIdx] || "";
+    const acqTimestampMs = parseFirmsTimestampMs(acqDate, acqTimeRaw);
 
     const { province, regency, terrain } = resolveIndonesianGeography(lat, lng);
 
@@ -142,8 +318,9 @@ function parseFirmsCsv(csv, satelliteLabel) {
       regency,
       terrain,
       satellite: satelliteLabel,
-      acqDate: row[dateIdx] || new Date().toISOString().slice(0, 10),
-      acqTime: row[timeIdx] ? `${row[timeIdx].padStart(4, "0")} UTC` : "NRT",
+      acqDate,
+      acqTime: acqTimeRaw ? `${acqTimeRaw.padStart(4, "0")} UTC` : "NRT",
+      acqTimestampMs,
       dayNight: row[dayNightIdx] === "D" ? "Siang" : "Malam",
       severity: frp >= 50 || brightness >= 345 ? "KRITIS" : frp >= 20 ? "TINGGI" : "SEDANG",
     });
@@ -151,7 +328,7 @@ function parseFirmsCsv(csv, satelliteLabel) {
   return results;
 }
 
-function resolveIndonesianGeography(lat, lng) {
+export function resolveIndonesianGeography(lat, lng) {
   if (lat >= -6.0 && lat <= 6.0 && lng >= 95.0 && lng <= 106.0) {
     if (lat >= 1.5 && lng <= 98.5) return { province: "Aceh", regency: "Aceh Barat / Rawa Tripa", terrain: "Gambut Dalam & Lindung" };
     if (lat >= 0.0 && lat <= 3.5 && lng <= 100.0) return { province: "Sumatera Utara", regency: "Langkat / Labuhanbatu", terrain: "Perbukitan Hutan Lindung" };
