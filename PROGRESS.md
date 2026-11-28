@@ -80,6 +80,21 @@ Status per 28 November 2026.
 - **node --test**: 13/13 lulus (28 Nov 2026)
 - **npx eslint** semua file yang diubah: 0 error, 0 warning (28 Nov 2026)
 
+- [x] **Fase 2 - GardaBot Hardening**
+  - `src/lib/chat-helpers.js` (baru): helper murni yang bisa diuji tanpa Next.js runtime.
+    - `checkRateLimit(ip, nowMs)`: rate limiter in-memory, 15 req/menit per IP, bucket mereset otomatis.
+    - `sanitizeMessages(messages)`: potong ke 10 pesan terakhir, maks 500 karakter/pesan, normalkan role, filter kosong.
+    - `buildFireContext(record)`: konteks untuk system prompt dari store record — tidak ada teks/angka hardcode seperti "7 stasiun" atau nama satelit tetap; semua angka dari data.
+    - `generateHonestResponse(query, record)`: fallback lokal berbasis kata kunci, menggunakan data dari record bukan literal.
+  - `src/app/api/chat/route.js`: diperbarui dengan perubahan minimal.
+    - `customApiKey` dari body request dihapus; hanya gunakan `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` dari env.
+    - Input disanitasi via `sanitizeMessages` sebelum diteruskan ke LLM.
+    - Rate limit 429 dikembalikan jika IP melampaui batas.
+    - Konteks data diambil dari `store.getLatest()` (satu sumber kebenaran, tidak memanggil FIRMS per pesan).
+    - Timeout per model dipersingkat ke 12 detik (`CHAT_TIMEOUT_MS`).
+  - `tests/chat/route.test.mjs` (baru): 12 test unit untuk rate limit (termasuk reset bucket), sanitasi, buildFireContext, dan generateHonestResponse.
+  - **25/25 test lulus, lint 0 error 0 warning** (28 Nov 2026).
+
 ## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
 
-- [ ] **Fase 2 - Perbaikan GardaBot Lanjutan**: Pembacaan facts dari store bersama, pembersihan body request API key kustom, dan pembatasan rate limit.
+- Tidak ada tugas yang tertunda.
