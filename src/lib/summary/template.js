@@ -1,9 +1,16 @@
 function fmtInt(n) {
+  if (n == null) return "";
   return Math.round(n).toLocaleString("id-ID");
 }
 
 function fmtNum(n) {
-  return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 });
+  if (n == null) return "";
+  const num = Number(n);
+  const rounded = Math.round(num * 10) / 10;
+  if (Number.isInteger(rounded)) {
+    return rounded.toLocaleString("id-ID");
+  }
+  return rounded.toFixed(1).replace(".", ",");
 }
 
 /**

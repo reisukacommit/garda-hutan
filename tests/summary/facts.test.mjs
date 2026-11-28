@@ -143,7 +143,7 @@ test("rolling 24h boundary across UTC/WIB day change and delta rules", () => {
   assert.equal(factsMismatch.hotspot.delta_alasan, "set_sensor_berbeda");
 });
 
-test("consistency test: facts.hotspot total_24h and kritis_count match dashboard aggregateHotspotMetrics", () => {
+test("consistency test: facts.hotspot total_24h and kritis_count match dashboard aggregateHotspotMetrics and fetchFirmsHotspots", () => {
   const t = Date.parse("2026-11-28T06:00:00Z");
   const dataset = [
     makeHotspot({ id: "1", lat: -2.1, lng: 113.1, frp: 42, brightness: 330, acqTimestampMs: t }),
@@ -157,6 +157,8 @@ test("consistency test: facts.hotspot total_24h and kritis_count match dashboard
   assert.equal(facts.hotspot.total_24h, dashMetrics.totalCount);
   assert.equal(facts.hotspot.kritis_count, dashMetrics.criticalCount);
   assert.equal(facts.hotspot.frp_max, dashMetrics.maxFrp);
+  assert.equal(facts.hotspot.per_provinsi[0].provinsi, dashMetrics.provinceBreakdown[0].province);
+  assert.equal(facts.hotspot.per_provinsi[0].jumlah, dashMetrics.provinceBreakdown[0].count);
   assert.equal(isCriticalHotspot(dataset[1]), true);
 });
 
@@ -196,8 +198,12 @@ test("clusters, haversine 100km proximity, offline/null station handling, and AQ
 });
 
 test("computeStatusLevel and parseFirmsTimestampMs", () => {
-  assert.equal(computeStatusLevel({ kritisCount: 0, maxAqi: 50, stasiunRawan: 0, deltaPersen: 0 }), "normal");
-  assert.equal(computeStatusLevel({ kritisCount: 15, maxAqi: 50, stasiunRawan: 0, deltaPersen: 0 }), "waspada");
-  assert.equal(computeStatusLevel({ kritisCount: 120, maxAqi: 50, stasiunRawan: 0, deltaPersen: 0 }), "perlu_perhatian");
+  assert.equal(computeStatusLevel({ selisihVsRata7hPersen: 0, maxAqi: 50, stasiunRawan: 0 }), "normal");
+  assert.equal(computeStatusLevel({ selisihVsRata7hPersen: 25, maxAqi: 50, stasiunRawan: 0 }), "waspada");
+  assert.equal(computeStatusLevel({ selisihVsRata7hPersen: 55, maxAqi: 50, stasiunRawan: 0 }), "perlu_perhatian");
+  assert.equal(computeStatusLevel({ stasiunRawan: 1 }), "waspada");
+  assert.equal(computeStatusLevel({ stasiunRawan: 3 }), "perlu_perhatian");
+  assert.equal(computeStatusLevel({ maxAqi: 110 }), "waspada");
+  assert.equal(computeStatusLevel({ maxAqi: 160 }), "perlu_perhatian");
   assert.equal(parseFirmsTimestampMs("2026-11-28", "5"), Date.parse("2026-11-28T00:05:00Z"));
 });

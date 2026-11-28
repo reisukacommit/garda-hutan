@@ -344,10 +344,10 @@ export function buildFacts({
   const stasiunTotal = stations.length || STATIONS.length;
   const stasiunOnline = onlineStations.length;
   const statusLevel = computeStatusLevel({
-    kritisCount: metrics24.criticalCount,
-    maxAqi: stasiunAqiTertinggi?.us_aqi ?? null,
-    stasiunRawan: weatherSummary?.highRiskCount ?? 0,
+    selisihVsRata7hPersen,
     deltaPersen,
+    stasiunRawan: weatherSummary?.highRiskCount ?? 0,
+    maxAqi: stasiunAqiTertinggi?.us_aqi ?? null,
   });
 
   return {

@@ -24,6 +24,7 @@ Status per 28 November 2026.
   - Dark theme terintegrasi tepat di atas 3 kartu statistik dashboard.
   - Skeleton loading saat memuat atau saat menerima status `menyiapkan` (polling ringan tiap 3 detik).
   - Badge status level, timestamp WIB, 3 sorotan, disclaimer satelit, dan tooltip `fallback_reason`.
+  - Perbaikan ESLint React 19: ref diperbarui via `useEffect`, pemanggilan pertama via `queueMicrotask` agar tidak dianggap setState sinkron di dalam effect.
 - [x] **Langkah 5 - Pengujian Unit & Integrasi**
   - 13/13 test lulus (`tests/summary/facts.test.mjs` & `tests/summary/narrate_validate_store.test.mjs`).
   - Skrip diagnosis `scripts/test-gemini.mjs` untuk pengujian konektivitas, HTTP/2, dan setelan thinking.
@@ -32,6 +33,40 @@ Status per 28 November 2026.
   - Urutan percobaan: Model utama timeout 20 detik, maxRetries 0 -> jika gagal/overload/unsupported lanjut ke model berikutnya -> fallback template deterministik.
   - Field `model_used` tercatat pada entri ringkasan; kegagalan per model dicatat di `fallback_reason` tanpa membocorkan rahasia.
   - Modul bersama `callGeminiWithFallback` dipasang di `src/app/api/chat/route.js` menggantikan hardcode model lama agar GardaBot tidak jatuh ke mesin lokal.
+- [x] **Tugas B - Sinkronisasi Pipeline Dashboard**
+  - `src/lib/firms.js`: `fetchFirmsHotspots` kini memanggil `fetchFirmsMultiDayHotspots(8)` (fetch multi-hari ber-cache 3 menit), `dedupeHotspots` lintas satelit, dan jendela rolling 24 jam tepat `[data_as_of - 24h, data_as_of]`.
+  - Kartu dashboard (`/api/hotspots`), GardaBot chat (`callGeminiWithFallback`), dan `facts.js` sekarang berbagi satu pipeline — tidak ada lagi `day_range=1` atau `dedupeHotspotsLegacy`.
+  - Definisi kritis tidak berubah: `frp >= 40 || brightness >= 340`.
+  - Shape respons `/api/hotspots` tetap kompatibel (`count`, `metrics`, `provinceBreakdown`, `data`).
+  - Test konsistensi otomatis: `facts.hotspot.total_24h`, `kritis_count`, `frp_max`, `provinsi teratas + jumlah` == `aggregateHotspotMetrics` dari data yang sama (lulus di facts.test.mjs).
+
+- [x] **Tugas C1 - Format Angka Desimal Indonesia**
+  - `template.js` → `fmtNum`: format desimal menggunakan koma (20,2% dan 67,8%); menangani nilai integer dan null.
+  - `narrate.js` SYSTEM_PROMPT: aturan wajib format koma ditegaskan.
+  - `validate.js` → `parseIndonesianNumber`: sudah menerima kedua format (koma dan titik) saat memvalidasi angka.
+
+- [x] **Tugas C2 - status_level Berbasis Tren & Risiko**
+  - `config.js` STATUS_LEVEL_THRESHOLDS: hapus `kritisCount`; ganti dengan `selisihVsRata7hPersen` (lonjakan tren vs rata-rata 7 hari).
+  - Aturan (dari config.js):
+    - `perlu_perhatian`: lonjakan tren >= 50% ATAU stasiunRawan >= 3 ATAU US-AQI > 150
+    - `waspada`: lonjakan tren >= 20% ATAU stasiunRawan >= 1 ATAU US-AQI > 100
+    - `normal`: tren stabil/turun, 0 stasiun rawan, AQI <= 100
+  - `computeStatusLevel` gunakan `selisihVsRata7hPersen ?? deltaPersen` (fallback ke delta 24h jika 7 hari tidak mencukupi).
+  - `facts.js` → `buildFacts`: meneruskan parameter yang benar ke `computeStatusLevel`.
+
+## Tabel Perbandingan Angka: Lama vs Baru (data nyata ~2026-11-27)
+
+| Metrik | Lama (day_range=1 + dedupeHotspotsLegacy) | Efek dedupe saja | Efek jendela saja | Baru (rolling 24h + dedupeHotspots) |
+|---|---|---|---|---|
+| Total titik | 1.352 | 1.363 (+11) | 1.999 (+647) | **2.029** |
+| Titik kritis | 575 | 581 (+6) | 587 (+12) | **597** |
+| Provinsi teratas | Papua Selatan | Papua Selatan | Papua Selatan | **Papua Selatan** |
+| Jumlah top provinsi | 836 | 843 | 1.351 | **1.376** |
+| FRP max (MW) | 428,3 | 428,3 | 428,3 | **428,3** |
+
+**Selisih dari jendela waktu**: +647 total / +12 kritis (day_range=1 ≈ 00:00–akhir hari kalender vs rolling tepat 24 jam sebelum data_as_of)  
+**Selisih dari metode dedupe**: +11 total / +6 kritis (dedupeHotspotsLegacy vs dedupeHotspots lintas satelit)  
+**Konsistensi**: `facts.hotspot.*` == `aggregateHotspotMetrics` untuk data yang sama ✓ (test lulus)
 
 ## Temuan Diagnosis Gemini API & Model
 
@@ -40,8 +75,11 @@ Status per 28 November 2026.
 3. **Model Stabil**: `gemini-3-flash-preview` berhasil merespons cepat (~2,4 detik) dengan konfigurasi `thinkingBudget: 0`.
 4. **Resiliensi**: Panggilan LLM dilindungi timeout 20 detik dan maxRetries 0 per percobaan, sehingga tidak pernah lagi menggantung 5-15 menit.
 
+## Lint & Test Terakhir
+
+- **node --test**: 13/13 lulus (28 Nov 2026)
+- **npx eslint** semua file yang diubah: 0 error, 0 warning (28 Nov 2026)
+
 ## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
 
-- [ ] **Sinkronisasi Dashboard**: Penyatuan pipeline kartu dashboard dan facts.js (evaluasi day_range=1 vs rolling 24h dan metode dedupe).
-- [ ] **Tuning status_level**: Penyesuaian ambang berbasis deviasi vs rata-rata 7 hari.
 - [ ] **Fase 2 - Perbaikan GardaBot Lanjutan**: Pembacaan facts dari store bersama, pembersihan body request API key kustom, dan pembatasan rate limit.

@@ -129,58 +129,59 @@ export function aggregateHotspotMetrics(uniqueRows) {
 }
 
 export async function fetchFirmsHotspots(forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && cachedPayload && now - lastCacheTime < CACHE_TTL_MS) {
-    return { ...cachedPayload, fromCache: true, cacheAgeSec: Math.round((now - lastCacheTime) / 1000) };
+  const multiDayRes = await fetchFirmsMultiDayHotspots(8, forceRefresh);
+  if (!multiDayRes.success && (!multiDayRes.data || multiDayRes.data.length === 0)) {
+    return {
+      success: false,
+      source: `NASA FIRMS Earthdata Live (${multiDayRes.sourcesUsed?.join(" + ") || "None"})`,
+      count: 0,
+      timestamp: multiDayRes.timestamp || new Date().toISOString(),
+      metrics: {
+        totalHotspots: 0,
+        criticalFires: 0,
+        peakFrpMw: 0,
+        avgBrightnessKelvin: 0,
+        activeSatellites: multiDayRes.sourcesUsed || [],
+      },
+      provinceBreakdown: [],
+      data: [],
+      fromCache: multiDayRes.fromCache || false,
+    };
   }
 
-  const firmsKey = process.env.NASA_FIRMS_KEY || "5a47d06c02ae90510128797752093430";
-  let combined = [];
-  let sourcesUsed = [];
+  // Deduplikasi lintas satelit (selisih waktu <= 30 menit)
+  const dedupedAll = dedupeHotspots(multiDayRes.data);
+  const validTimed = dedupedAll.filter((h) => h.acqTimestampMs != null);
+  const dataAsOfMs = validTimed.length
+    ? validTimed.reduce((max, h) => Math.max(max, h.acqTimestampMs), 0)
+    : Date.now();
 
-  for (const sat of FIRMS_SATELLITES) {
-    try {
-      const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${firmsKey}/${sat}/95,-11,141,6/1`;
-      const res = await fetch(url, {
-        headers: { "User-Agent": "GardaHutan-Command/2.0" },
-        next: { revalidate: 180 },
-      });
-      if (!res.ok) continue;
-      const csv = await res.text();
-      if (csv.includes("Invalid API call") || !csv.includes("latitude")) continue;
-      const label = formatSatelliteLabel(sat);
-      const parsed = parseFirmsCsv(csv, label);
-      combined.push(...parsed);
-      sourcesUsed.push(label);
-    } catch (err) {
-      console.error(`FIRMS fetch error (${sat}):`, err && err.message);
-    }
-  }
+  // Jendela rolling 24 jam tepat [data_as_of - 24 jam, data_as_of]
+  const window24Start = dataAsOfMs - 24 * 3600 * 1000;
+  const current24 = dedupedAll.filter(
+    (h) => h.acqTimestampMs != null && h.acqTimestampMs > window24Start && h.acqTimestampMs <= dataAsOfMs
+  );
 
-  const unique = dedupeHotspotsLegacy(combined);
   const { sorted, totalCount, criticalCount, maxFrp, avgBrightness, provinceBreakdown } =
-    aggregateHotspotMetrics(unique);
+    aggregateHotspotMetrics(current24);
 
   const payload = {
     success: true,
-    source: `NASA FIRMS Earthdata Live (${sourcesUsed.join(" + ")})`,
+    source: `NASA FIRMS Earthdata Live (${multiDayRes.sourcesUsed.join(" + ")})`,
     count: totalCount,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date(dataAsOfMs).toISOString(),
     metrics: {
       totalHotspots: totalCount,
       criticalFires: criticalCount,
       peakFrpMw: maxFrp,
       avgBrightnessKelvin: avgBrightness,
-      activeSatellites: sourcesUsed,
+      activeSatellites: multiDayRes.sourcesUsed,
     },
     provinceBreakdown,
     data: sorted,
   };
 
-  cachedPayload = payload;
-  lastCacheTime = now;
-
-  return { ...payload, fromCache: false };
+  return { ...payload, fromCache: multiDayRes.fromCache || false };
 }
 
 /**

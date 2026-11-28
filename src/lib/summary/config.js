@@ -32,18 +32,27 @@ export const SUMMARY_HISTORY_LIMIT = 30;
 export const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
 export const DEFAULT_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash"];
 
+/**
+ * Ambang batas status level ringkasan secara deterministik:
+ * Berbasis perubahan tren vs rata-rata 7 hari (atau delta vs 24h sebelumnya),
+ * jumlah stasiun rawan (FDRS TINGGI / EKSTREM), dan tingkat AQI tertinggi.
+ * Tidak menggunakan angka absolut titik kritis agar adaptif terhadap variasi musiman.
+ *
+ * Aturan singkat:
+ * - PERLU_PERHATIAN: Lonjakan tren >= 50% ATAU stasiun rawan >= 3 ATAU US-AQI > 150 (Tidak Sehat/Berbahaya).
+ * - WASPADA: Lonjakan tren >= 20% ATAU stasiun rawan >= 1 ATAU US-AQI > 100 (Tidak Sehat Sensitif).
+ * - NORMAL: Tren stabil/turun di bawah ambang waspada, 0 stasiun rawan, dan AQI <= 100.
+ */
 export const STATUS_LEVEL_THRESHOLDS = {
   perlu_perhatian: {
-    kritisCount: 100,
-    maxAqi: 150,
+    selisihVsRata7hPersen: 50,
     stasiunRawan: 3,
-    deltaPersen: 50,
+    maxAqi: 150,
   },
   waspada: {
-    kritisCount: 10,
-    maxAqi: 100,
+    selisihVsRata7hPersen: 20,
     stasiunRawan: 1,
-    deltaPersen: 20,
+    maxAqi: 100,
   },
 };
 
@@ -51,23 +60,30 @@ export const STATUS_LEVEL_THRESHOLDS = {
  * Menentukan status_level secara deterministik dari facts.
  * LLM tidak pernah menentukan level ini.
  */
-export function computeStatusLevel({ kritisCount = 0, maxAqi = null, stasiunRawan = 0, deltaPersen = null }) {
+export function computeStatusLevel({
+  selisihVsRata7hPersen = null,
+  deltaPersen = null,
+  stasiunRawan = 0,
+  maxAqi = null,
+}) {
+  // Gunakan deviasi vs rata-rata 7 hari sebagai indikator utama lonjakan tren;
+  // Jika rata-rata 7 hari belum mencukupi (mis. data historis FIRMS terbatas), gunakan delta persen 24h.
+  const lonjakanTren = selisihVsRata7hPersen ?? deltaPersen;
+
   const p = STATUS_LEVEL_THRESHOLDS.perlu_perhatian;
   if (
-    kritisCount >= p.kritisCount ||
-    (maxAqi != null && maxAqi > p.maxAqi) ||
+    (lonjakanTren != null && lonjakanTren >= p.selisihVsRata7hPersen) ||
     stasiunRawan >= p.stasiunRawan ||
-    (deltaPersen != null && deltaPersen >= p.deltaPersen)
+    (maxAqi != null && maxAqi > p.maxAqi)
   ) {
     return "perlu_perhatian";
   }
 
   const w = STATUS_LEVEL_THRESHOLDS.waspada;
   if (
-    kritisCount >= w.kritisCount ||
-    (maxAqi != null && maxAqi > w.maxAqi) ||
+    (lonjakanTren != null && lonjakanTren >= w.selisihVsRata7hPersen) ||
     stasiunRawan >= w.stasiunRawan ||
-    (deltaPersen != null && deltaPersen >= w.deltaPersen)
+    (maxAqi != null && maxAqi > w.maxAqi)
   ) {
     return "waspada";
   }

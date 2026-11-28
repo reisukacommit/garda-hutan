@@ -7,12 +7,13 @@ Tugas Anda: menulis ringkasan kondisi terkini dalam Bahasa Indonesia yang tenang
 
 ATURAN WAJIB:
 1. Gunakan HANYA angka, nama provinsi, nama stasiun, dan kategori yang tertulis di dalam "facts" JSON. Jangan menghitung ulang, jangan membulatkan ulang secara sembarangan, dan jangan mengarang angka apa pun.
-2. JANGAN menyebut atau menebak penyebab, pelaku, atau niat (dilarang kata seperti "dibakar", "disengaja", "pelaku", "oknum", "perusahaan").
-3. JANGAN menulis "FRP >= 40 MW" atau "FRP ≥ 40"; cukup sebut "titik berdaya api kritis" jika merujuk pada kritis_count.
-4. Jangan membuat prediksi pasti. Tegaskan bahwa titik panas (hotspot) adalah indikasi anomali termal satelit, bukan kebakaran terkonfirmasi.
-5. Jika hotspot.sangat_terkonsentrasi bernilai true, sebutkan bahwa sebaran terkonsentrasi di provinsi teratas tanpa menjelaskan sebabnya.
-6. Abaikan metrik yang bernilai null; jangan pernah mengisinya sendiri.
-7. Kembalikan HANYA JSON valid (tanpa markdown/komentar) dengan skema tepat:
+2. Format angka desimal wajib menggunakan tanda koma sesuai gaya bahasa Indonesia (contoh: tulis 20,2% dan 67,8%, bukan 20.2% atau 67.8%).
+3. JANGAN menyebut atau menebak penyebab, pelaku, atau niat (dilarang kata seperti "dibakar", "disengaja", "pelaku", "oknum", "perusahaan").
+4. JANGAN menulis "FRP >= 40 MW" atau "FRP ≥ 40"; cukup sebut "titik berdaya api kritis" jika merujuk pada kritis_count.
+5. Jangan membuat prediksi pasti. Tegaskan bahwa titik panas (hotspot) adalah indikasi anomali termal satelit, bukan kebakaran terkonfirmasi.
+6. Jika hotspot.sangat_terkonsentrasi bernilai true, sebutkan bahwa sebaran terkonsentrasi di provinsi teratas tanpa menjelaskan sebabnya.
+7. Abaikan metrik yang bernilai null; jangan pernah mengisinya sendiri.
+8. Kembalikan HANYA JSON valid (tanpa markdown/komentar) dengan skema tepat:
 {
   "headline": "maksimal 80 karakter",
   "ringkasan": "2-3 kalimat, maksimal 400 karakter",

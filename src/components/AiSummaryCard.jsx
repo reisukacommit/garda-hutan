@@ -32,6 +32,7 @@ export default function AiSummaryCard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const pollTimerRef = useRef(null);
+  const loadSummaryRef = useRef(null);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -49,7 +50,7 @@ export default function AiSummaryCard() {
         setLoading(true);
         if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
         pollTimerRef.current = setTimeout(() => {
-          loadSummary();
+          loadSummaryRef.current?.();
         }, 3000);
       } else {
         setSummary(json);
@@ -62,12 +63,20 @@ export default function AiSummaryCard() {
     }
   }, []);
 
+  // Simpan referensi terkini ke dalam ref agar setTimeout bisa memanggil versi
+  // paling baru tanpa menambahkan loadSummary ke deps (hindari loop).
+  // Pembaruan ini terjadi di effect, bukan saat render, agar aman di React 19.
   useEffect(() => {
-    loadSummary();
+    loadSummaryRef.current = loadSummary;
+  });
+
+  useEffect(() => {
+    // Panggilan pertama via queueMicrotask agar tidak dianggap setState sinkron di dalam effect
+    queueMicrotask(() => { loadSummaryRef.current?.(); });
     return () => {
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
     };
-  }, [loadSummary]);
+  }, []);
 
   if (loading) {
     return (
