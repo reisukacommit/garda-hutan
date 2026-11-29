@@ -140,6 +140,44 @@ Status per 29 November 2026.
     - 39/39 unit test lulus (`node --test`).
     - 0 error, 0 warning pada ESLint.
 
+- [x] **Redesign Tampilan Ringkasan Kondisi Terkini (`src/components/AiSummaryCard.jsx`)**
+  - **Presentasi Murni**: Hanya mengubah tampilan visual, tanpa mengubah logika data, endpoint, validator, atau isi teks yang dihasilkan.
+  - **Satu Kartu Terpadu Berdesain Gelap**: Menggunakan palet `bg-white dark:bg-[#101622]` dan border `border-slate-200 dark:border-zinc-800/80` yang serasi dengan 3 kartu statistik di bawahnya.
+  - **Header**:
+    - Ikon `Sparkles` + label *"Ringkasan kondisi terkini"* + lencana status level (Normal: hijau, Waspada: kuning, Perlu Perhatian: merah).
+    - Teks redup waktu data: *"Data per HH.MM WIB · diperbarui HH.MM"*. Ditampilkan dengan warna kuning saat data berusia > 6 jam (`stale`).
+  - **Dua Kolom di Desktop (Satu Kolom di HP)**:
+    - Kiri: Headline font besar tebal + ringkasan 2 kalimat teks redup.
+    - Kanan: Angka total titik panas besar (3xl–4xl tabular) + chip tren (panah turun hijau jika turun, panah naik merah jika naik).
+  - **Bilah Sebaran Nasional**:
+    - Progress bar horizontal 8px dengan label *"Sebaran nasional"* di sisi kiri dan persentase provinsi teratas (`<provinsi> NN%`) di sisi kanan.
+  - **Tiga Kartu Sorotan Kecil**:
+    1. Daya api kritis: Ikon `Flame` merah + label kecil + angka besar (misal *"598 dari 1.875"*) + keterangan *"FRP ≥ 40 MW / Intensitas Tinggi"*.
+    2. Konsentrasi tertinggi: Ikon `Activity` amber + label kecil + angka besar (misal *"1.125 Papua Selatan"*) + keterangan share temuan.
+    3. Kualitas udara stasiun utama: Ikon `CloudSun` hijau/cyan + label kecil + angka besar (misal *"AQI 81 Sedang"*) + keterangan stasiun.
+    - Nilai disembunyikan otomatis jika tidak tersedia pada respons (tidak menebak).
+  - **Footer**:
+    - Kiri: *"Dibuat otomatis oleh AI, bisa keliru. Hotspot adalah indikasi, bukan kebakaran terkonfirmasi."*
+    - Kanan: *"Sumber: NASA FIRMS, Open-Meteo"* + badge *"Template Deterministik"* ketika `generated_by === 'template'`.
+  - **Transisi & Responsivitas**:
+    - Skeleton loading komprehensif saat data belum siap atau status `menyiapkan`.
+    - Transisi halus (opacity fade-in).
+    - Tampilan responsif dan proporsional pada layar ponsel sempit (lebar 360px).
+
+## Investigasi Selisih AQI (Merauke 81 vs AQI Tertinggi 74)
+
+- **Bukan Beda Standar AQI**: Baik `AiSummaryCard` maupun kartu `StatsOverview` sama-sama menggunakan standar **US AQI** (`us_aqi` dari Open-Meteo Air Quality API).
+- **Bukan Beda Stasiun**: Keduanya merujuk pada stasiun pemantau yang sama, yaitu stasiun **Merauke (Papua Selatan)** yang mencatat tingkat AQI tertinggi di antara 8 stasiun pantau.
+- **Penyebab Utama**: **Perbedaan Waktu Pengambilan Data (Data Freshness / Caching)**:
+  - Ringkasan AI (`AiSummaryCard`) menyajikan data dari berkas cache ringkasan (`.data/summaries.json`) yang dihasilkan saat proses background generation berkala (misal jam 08.41 atau 18.36 WIB), di mana nilai `current.us_aqi` Open-Meteo pada jam tersebut bernilai **81**.
+  - Kartu *Cuaca & Kualitas Udara Nasional* di dashboard mengambil telemetri langsung secara berkala setiap 10 menit via endpoint `/api/telemetry` (live fetch). Nilai polutan udara Open-Meteo berfluktuasi setiap jam, sehingga pada saat pengambilan live siang hari tercatat **74** (atau 75 pada pengujian template).
+  - Kesimpulan: Perhitungan keduanya sudah benar dan konsisten; selisih murni disebabkan oleh jendela waktu pembacaan telemetri.
+
+## Status Lint & Unit Tests Terakhir
+
+- **node --test**: 39/39 lulus (29 Nov 2026)
+- **npx eslint src/components/AiSummaryCard.jsx**: 0 error, 0 warning (29 Nov 2026)
+
 ## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
 
-- Semua tugas RAG GardaBot telah selesai dan terverifikasi. Tidak ada pekerjaan tertunda.
+- Tidak ada tugas tertunda. Menunggu arahan pengguna selanjutnya.
