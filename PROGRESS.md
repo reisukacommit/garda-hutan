@@ -107,8 +107,12 @@ Status per 29 November 2026.
     - `src/lib/rag/store.js`: penyimpan dan pemuat index di `.data/kb-index.json`. Memeriksa model & dimensi di header berkas; jika tidak cocok, otomatis menandai index usang (`isOutdated = true`) dan fallback ke keyword.
     - `src/lib/rag/embed.js`: fungsi embedding batch (`embedManyChunks`) dan query (`embedQuery`) dengan batas timeout 4 detik dan penanganan error tanpa membocorkan secret.
     - `src/lib/rag/retrieve.js`: BM25 keyword retrieval (offline), semantic retrieval (cosine similarity), dan hybrid RRF.
-    - `scripts/build-kb.mjs`: skrip CLI untuk mengekstrak 153 chunk dari 7 dokumen KB dan menyimpannya ke `.data/kb-index.json`.
+    - `scripts/build-kb.mjs`: skrip CLI untuk mengekstrak 153 chunk dari 7 dokumen KB dan menyimpannya ke `.data/kb-index.json`. Dilengkapi batching (40 chunk/batch), jeda 65 detik antar batch untuk mematuhi kuota Free Tier (100 req/menit), penanganan retry 429 otomatis sesuai saran API ("retry in X s"), dan checkpointing parsial sehingga proses dapat dilanjutkan tanpa mengulang dari awal.
     - `scripts/eval-rag.mjs`: evaluator 28 kasus uji dari `knowledge-base/_PERTANYAAN_UJI.md` pada retrieval mode kata kunci.
+  - **Status Index Knowledge Base (`.data/kb-index.json`)**:
+    - Model: `gemini-embedding-001` (dimensi 768)
+    - Total chunk: **153 / 153 (100% lengkap memiliki vektor embedding)**
+    - Status: **Vektor + Kata Kunci (Lengkap 100%)**
   - **Hasil Evaluasi Retrieval (Keyword / Offline)**:
     - 24 / 24 pertanyaan berbasis dokumen berhasil memunculkan dokumen sumber yang diharapkan di top-4.
     - 4 / 4 pertanyaan non-KB (data live / aturan) berhasil diidentifikasi untuk ditangani oleh store live dan system prompt.
