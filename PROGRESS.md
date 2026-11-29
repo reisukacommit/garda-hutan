@@ -1,6 +1,6 @@
-# Progress Implementasi Fitur Ringkasan Kondisi Terkini
+# Progress Implementasi Fitur Ringkasan Kondisi Terkini & RAG GardaBot
 
-Status per 28 November 2026.
+Status per 29 November 2026.
 
 ## Ringkasan Status
 
@@ -81,20 +81,45 @@ Status per 28 November 2026.
 - **npx eslint** semua file yang diubah: 0 error, 0 warning (28 Nov 2026)
 
 - [x] **Fase 2 - GardaBot Hardening**
-  - `src/lib/chat-helpers.js` (baru): helper murni yang bisa diuji tanpa Next.js runtime.
+  - `src/lib/chat-helpers.js`: helper murni yang bisa diuji tanpa Next.js runtime.
     - `checkRateLimit(ip, nowMs)`: rate limiter in-memory, 15 req/menit per IP, bucket mereset otomatis.
-    - `sanitizeMessages(messages)`: potong ke 10 pesan terakhir, maks 500 karakter/pesan, normalkan role, filter kosong.
-    - `buildFireContext(record)`: konteks untuk system prompt dari store record — tidak ada teks/angka hardcode seperti "7 stasiun" atau nama satelit tetap; semua angka dari data.
+    - `validateMessages(messages)`: tolak permintaan dengan HTTP 400 dan pesan jelas berbahasa Indonesia jika pesan pengguna > 500 karakter.
+    - `sanitizeMessages(messages)`: ambil 10 pesan riwayat terakhir, normalkan role, filter kosong.
+    - `buildFireContext(record)`: konteks untuk system prompt dari store record — tidak ada teks/angka hardcode; semua angka dari data.
     - `generateHonestResponse(query, record)`: fallback lokal berbasis kata kunci, menggunakan data dari record bukan literal.
   - `src/app/api/chat/route.js`: diperbarui dengan perubahan minimal.
     - `customApiKey` dari body request dihapus; hanya gunakan `GEMINI_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY` dari env.
-    - Input disanitasi via `sanitizeMessages` sebelum diteruskan ke LLM.
+    - Validasi panjang input: return HTTP 400 jika melebihi 500 karakter.
     - Rate limit 429 dikembalikan jika IP melampaui batas.
     - Konteks data diambil dari `store.getLatest()` (satu sumber kebenaran, tidak memanggil FIRMS per pesan).
     - Timeout per model dipersingkat ke 12 detik (`CHAT_TIMEOUT_MS`).
-  - `tests/chat/route.test.mjs` (baru): 12 test unit untuk rate limit (termasuk reset bucket), sanitasi, buildFireContext, dan generateHonestResponse.
-  - **25/25 test lulus, lint 0 error 0 warning** (28 Nov 2026).
+  - `tests/chat/route.test.mjs`: 16 test unit untuk rate limit, validasi panjang 400, sanitasi, buildFireContext, dan generateHonestResponse.
+
+- [x] **RAG GardaBot - Langkah 0 & Evaluasi Retrieval**
+  - **Uji Model Embedding**: Diagnostik langsung ke API Gemini (`v1beta/models`).
+    - `text-embedding-004`, `text-embedding-005`, dan `gemini-embedding-exp-03-07` tidak tersedia (404/pensiun).
+    - Model yang aktif dan didukung: **`gemini-embedding-001`** (Gemini Embedding 001).
+    - Mendukung `dimensions: 768` (`outputDimensionality: 768`) sehingga ukuran vektor efisien.
+    - Ditambahkan ke `.env.example`: `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`.
+  - **Arsitektur RAG Modular**:
+    - `src/lib/rag/config.js`: konfigurasi model, dimensi (768), timeout embedding query (4 detik), stopword Indonesia, dan jalur berkas.
+    - `src/lib/rag/ingest.js`: chunker dokumen KB (7 dokumen non-`_`). Menghapus sitasi (`[S12]`, dll), melewati placeholder `[ISI`, membuang panduan/aturan AI di dalam dokumen, dan memecah FAQ per item dengan awalan `[judul dokumen > heading]`.
+    - `src/lib/rag/store.js`: penyimpan dan pemuat index di `.data/kb-index.json`. Memeriksa model & dimensi di header berkas; jika tidak cocok, otomatis menandai index usang (`isOutdated = true`) dan fallback ke keyword.
+    - `src/lib/rag/embed.js`: fungsi embedding batch (`embedManyChunks`) dan query (`embedQuery`) dengan batas timeout 4 detik dan penanganan error tanpa membocorkan secret.
+    - `src/lib/rag/retrieve.js`: BM25 keyword retrieval (offline), semantic retrieval (cosine similarity), dan hybrid RRF.
+    - `scripts/build-kb.mjs`: skrip CLI untuk mengekstrak 153 chunk dari 7 dokumen KB dan menyimpannya ke `.data/kb-index.json`.
+    - `scripts/eval-rag.mjs`: evaluator 28 kasus uji dari `knowledge-base/_PERTANYAAN_UJI.md` pada retrieval mode kata kunci.
+  - **Hasil Evaluasi Retrieval (Keyword / Offline)**:
+    - 24 / 24 pertanyaan berbasis dokumen berhasil memunculkan dokumen sumber yang diharapkan di top-4.
+    - 4 / 4 pertanyaan non-KB (data live / aturan) berhasil diidentifikasi untuk ditangani oleh store live dan system prompt.
+    - **Total akurasi: 28 / 28 (100%)**.
+  - **Lint & Unit Tests**:
+    - 35/35 unit test lulus (`node --test`).
+    - 0 error, 0 warning pada ESLint.
 
 ## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
 
-- Tidak ada tugas yang tertunda.
+- [ ] Integrasi RAG ke `src/app/api/chat/route.js`:
+  - Ambil top-4 chunk via hybrid/keyword retrieval.
+  - Masukkan aturan perilaku dari `knowledge-base/_ATURAN_GARDABOT.md` dan blok `DOKUMEN` ke dalam system prompt.
+  - Timeout 4 detik untuk embedding query pengguna, fallback halus ke keyword tanpa error.

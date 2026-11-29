@@ -33,11 +33,30 @@ export function checkRateLimit(ip, nowMs = Date.now()) {
 }
 
 // ---------------------------------------------------------------------------
-// Sanitasi input pesan
+// Validasi & sanitasi input pesan
 // ---------------------------------------------------------------------------
 /**
- * Potong riwayat pesan ke MAX_HISTORY terakhir, batasi konten per pesan ke MAX_MSG_CHARS,
- * normalkan role (hanya "user" / "assistant"), dan filter pesan kosong.
+ * Validasi awal sebelum sanitasi:
+ * - Jika ada pesan pengguna yang melebihi MAX_MSG_CHARS, kembalikan objek error.
+ * - Pesan dari assistant tidak diperiksa panjangnya (konten kita sendiri).
+ * Mengembalikan { ok: true } jika valid, { ok: false, message: string } jika tidak.
+ */
+export function validateMessages(messages) {
+  if (!Array.isArray(messages)) return { ok: true };
+  for (const m of messages) {
+    if (m.role !== "assistant" && typeof m.content === "string" && m.content.length > MAX_MSG_CHARS) {
+      return {
+        ok: false,
+        message: `Pesan terlalu panjang. Maksimal ${MAX_MSG_CHARS} karakter per pesan (pesan Anda: ${m.content.length} karakter).`,
+      };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Potong riwayat pesan ke MAX_HISTORY terakhir, normalkan role (hanya "user" / "assistant"),
+ * dan filter pesan kosong. Panjang konten sudah divalidasi sebelum fungsi ini dipanggil.
  */
 export function sanitizeMessages(messages) {
   if (!Array.isArray(messages)) return [];
@@ -45,7 +64,7 @@ export function sanitizeMessages(messages) {
     .slice(-MAX_HISTORY)
     .map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
-      content: typeof m.content === "string" ? m.content.slice(0, MAX_MSG_CHARS) : "",
+      content: typeof m.content === "string" ? m.content : "",
     }))
     .filter((m) => m.content.trim());
 }

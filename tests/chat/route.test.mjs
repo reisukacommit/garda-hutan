@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 
 import {
   checkRateLimit,
+  validateMessages,
   sanitizeMessages,
   buildFireContext,
   generateHonestResponse,
@@ -87,18 +88,47 @@ test("checkRateLimit: bucket mereset setelah jendela waktu lewat", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Sanitasi pesan
+// Validasi pesan (validateMessages)
 // ---------------------------------------------------------------------------
-test("sanitizeMessages: potong di MAX_MSG_CHARS dan MAX_HISTORY", () => {
-  const longContent = "x".repeat(600);
+test("validateMessages: lulus jika semua pesan <= MAX_MSG_CHARS", () => {
+  const msgs = [
+    { role: "user", content: "x".repeat(MAX_MSG_CHARS) },
+    { role: "assistant", content: "balasan" },
+  ];
+  assert.deepEqual(validateMessages(msgs), { ok: true });
+});
+
+test("validateMessages: tolak jika pesan user melebihi MAX_MSG_CHARS", () => {
+  const msgs = [{ role: "user", content: "x".repeat(MAX_MSG_CHARS + 1) }];
+  const result = validateMessages(msgs);
+  assert.equal(result.ok, false);
+  assert.ok(result.message.includes(String(MAX_MSG_CHARS)), "pesan error harus menyebut batas karakter");
+  assert.ok(result.message.includes(String(MAX_MSG_CHARS + 1)), "pesan error harus menyebut panjang aktual");
+});
+
+test("validateMessages: pesan assistant panjang tidak menyebabkan penolakan", () => {
+  const msgs = [
+    { role: "user", content: "pertanyaan" },
+    { role: "assistant", content: "x".repeat(2000) },
+  ];
+  assert.deepEqual(validateMessages(msgs), { ok: true });
+});
+
+test("validateMessages: array kosong dan input non-array diterima", () => {
+  assert.deepEqual(validateMessages([]), { ok: true });
+  assert.deepEqual(validateMessages(null), { ok: true });
+  assert.deepEqual(validateMessages(undefined), { ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Sanitasi pesan (sanitizeMessages)
+// ---------------------------------------------------------------------------
+test("sanitizeMessages: ambil MAX_HISTORY pesan terakhir", () => {
   const msgs = Array.from({ length: 15 }, (_, i) => ({ role: "user", content: `msg-${i}` }));
   const trimmed = sanitizeMessages(msgs);
   assert.equal(trimmed.length, MAX_HISTORY, `harus maks ${MAX_HISTORY} pesan`);
   assert.equal(trimmed[0].content, "msg-5");
   assert.equal(trimmed[9].content, "msg-14");
-
-  const trimmedLong = sanitizeMessages([{ role: "user", content: longContent }]);
-  assert.equal(trimmedLong[0].content.length, MAX_MSG_CHARS, `konten harus dipotong ke ${MAX_MSG_CHARS}`);
 });
 
 test("sanitizeMessages: pesan kosong difilter", () => {

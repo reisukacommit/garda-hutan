@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import {
   checkRateLimit,
+  validateMessages,
   sanitizeMessages,
   buildFireContext,
   generateHonestResponse,
@@ -34,7 +35,16 @@ export async function POST(req) {
     // customApiKey sengaja tidak dibaca — hanya gunakan key dari env
     const { messages = [] } = body;
 
-    // Validasi & trim input
+    // Validasi panjang pesan — tolak dengan 400 jika ada yang melebihi batas
+    const validation = validateMessages(messages);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { error: validation.message, role: "assistant", isAiGenerated: false },
+        { status: 400 }
+      );
+    }
+
+    // Ambil 10 pesan terakhir, normalkan role, filter kosong
     const cleanMessages = sanitizeMessages(messages);
     const lastUser = cleanMessages.filter((m) => m.role === "user").pop();
     const query = lastUser?.content || "";
