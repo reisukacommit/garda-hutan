@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "ingest:kb": "node scripts/build-kb.mjs",
+    "eval:rag": "node scripts/eval-rag.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.122",

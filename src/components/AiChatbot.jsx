@@ -75,9 +75,11 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
         }),
       });
 
-      if (!res.ok) throw new Error("Gagal mengambil respon dari AI");
-
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || data.content || "Gagal mengambil respon dari AI");
+      }
+
       setMessages((prev) => [
         ...prev,
         {
@@ -92,7 +94,7 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
         ...prev,
         {
           role: "assistant",
-          content: `Saat ini terpantau **${liveHotspotsCount} titik panas aktif** dari satelit NASA FIRMS hari ini di Indonesia. Untuk kualitas udara dan cuaca, lihat panel Telemetri Atmosfer. Catatan: data progres penanaman/reboisasi tidak tersedia via API publik real-time, jadi saya tidak menyebutkan angka itu. Ada yang ingin Anda ketahui lebih lanjut?`,
+          content: err.message || "Terjadi kendala koneksi sebentar. Silakan coba lagi nanti.",
         },
       ]);
     } finally {

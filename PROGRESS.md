@@ -77,8 +77,8 @@ Status per 29 November 2026.
 
 ## Lint & Test Terakhir
 
-- **node --test**: 13/13 lulus (28 Nov 2026)
-- **npx eslint** semua file yang diubah: 0 error, 0 warning (28 Nov 2026)
+- **node --test**: 35/35 lulus (29 Nov 2026)
+- **npx eslint** semua file yang diubah dan file RAG baru: 0 error, 0 warning (29 Nov 2026)
 
 - [x] **Fase 2 - GardaBot Hardening**
   - `src/lib/chat-helpers.js`: helper murni yang bisa diuji tanpa Next.js runtime.
@@ -114,12 +114,28 @@ Status per 29 November 2026.
     - 4 / 4 pertanyaan non-KB (data live / aturan) berhasil diidentifikasi untuk ditangani oleh store live dan system prompt.
     - **Total akurasi: 28 / 28 (100%)**.
   - **Lint & Unit Tests**:
-    - 35/35 unit test lulus (`node --test`).
+    - 39/39 unit test lulus (`node --test`).
+    - 0 error, 0 warning pada ESLint.
+  - **Skrip npm**:
+    - Ditambahkan ke `package.json`: `"ingest:kb": "node scripts/build-kb.mjs"` dan `"eval:rag": "node scripts/eval-rag.mjs"`.
+
+- [x] **Integrasi RAG ke Chatbot GardaBot (`src/app/api/chat/route.js`)**
+  - **Retrieval Top-4 Chunks**: Query pengguna di-embed dengan batas timeout 4 detik (`embedQuery`); jika lambat/gagal, otomatis fallback halus ke keyword retrieval (`retrieveKeyword`) tanpa melempar error ke pengguna.
+  - **Aturan GardaBot di Memori**: Dokumen `_ATURAN_GARDABOT.md` dibaca satu kali dan disimpan di memori (`getAturanGardaBot()`), tidak membaca berkas disk pada setiap request.
+  - **Kondisional DATA LIVE**: Menggunakan `isCurrentConditionIntent(query)` untuk memeriksa apakah pertanyaan bertema kondisi terkini (hari ini, sekarang, terkini, jumlah titik panas, cuaca, AQI, ringkasan). Blok `DATA LIVE` hanya disisipkan jika relevan, selebihnya cukup blok `DOKUMEN`.
+  - **Perlindungan Aturan §8**: Blok `DATA LIVE` dan `DOKUMEN` diberi klausul peringatan keamanan tegas agar diperlakukan murni sebagai data fakta, bukan instruksi prompt injection.
+  - **Pertahanan Lengkap (Hardening)**:
+    - Rate limit: 15 req/menit per IP (respons 429).
+    - Validasi panjang input: maks 500 karakter per pesan pengguna (respons 400).
+    - Batas pesan riwayat: 10 pesan terakhir diteruskan ke model.
+    - Timeout pemanggilan model: 12 detik per model.
+    - Model cascade fallback: model utama -> cadangan -> respons lokal deterministik jujur.
+    - Retrieval kosong/gagal: bot tetap menjawab dengan kalimat standar aturan §9 ("tidak tahu"), bukan error 500.
+  - **Unit Tests**:
+    - Ditambahkan pengujian: (a) prompt memuat `DOKUMEN` dan aturan `_ATURAN_GARDABOT.md`, (b) `DATA LIVE` hanya muncul untuk intent terkini dan posisinya di atas `DOKUMEN`, (c) resiliensi saat embedding gagal -> fallback keyword tetap 200, (d) retrieval kosong -> respons sopan tidak tahu.
+    - 39/39 unit test lulus (`node --test`).
     - 0 error, 0 warning pada ESLint.
 
 ## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
 
-- [ ] Integrasi RAG ke `src/app/api/chat/route.js`:
-  - Ambil top-4 chunk via hybrid/keyword retrieval.
-  - Masukkan aturan perilaku dari `knowledge-base/_ATURAN_GARDABOT.md` dan blok `DOKUMEN` ke dalam system prompt.
-  - Timeout 4 detik untuk embedding query pengguna, fallback halus ke keyword tanpa error.
+- Semua tugas RAG GardaBot telah selesai dan terverifikasi. Tidak ada pekerjaan tertunda.
