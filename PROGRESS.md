@@ -178,6 +178,25 @@ Status per 29 November 2026.
 - **node --test**: 39/39 lulus (29 Nov 2026)
 - **npx eslint src/components/AiSummaryCard.jsx**: 0 error, 0 warning (29 Nov 2026)
 
-## Tugas Berikutnya (Menunggu Persetujuan Pengguna)
+## Pembayaran DOKU (Checkout, sandbox) — 2026-12-01
 
-- Tidak ada tugas tertunda. Menunggu arahan pengguna selanjutnya.
+### SELESAI
+- **Backend**: `src/lib/doku.js` (signature HMAC-SHA256 non-SNAP, `createCheckout`, `verifyNotification`, `getOrderStatus`), penyimpanan donasi atomik `.data/donations.json`, dan route `/api/donasi/doku/create`, `/notify`, `/status`.
+- **UI**: opsi **"Bayar Otomatis"** di form donasi bibit (nominal preset/bebas, nama tampilan, centang anonim), halaman `/donasi/status/[invoice]` dengan polling 5 detik, serta alur manual tetap sebagai cadangan. `allowedDevOrigins` diambil dari `NEXT_PUBLIC_SITE_URL`.
+- **Teruji end-to-end di sandbox**: buat transaksi, halaman bayar DOKU, bayar lewat Simulator (BCA VA non-SNAP), dan status berubah menjadi berhasil lewat polling.
+- **Variabel baru di `.env.example`**: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, `DOKU_ENV`, `NEXT_PUBLIC_SITE_URL`, `DOKU_PAYMENT_METHODS` (semua tanpa nilai).
+
+### TEMUAN / CATATAN TEKNIS
+- Checkout dengan QRIS gagal: DOKU membalas 400 `"PAYMENT CHANNEL IS INACTIVE"`, artinya QRIS belum aktif untuk DOKU Checkout di akun sandbox. Sementara `DOKU_PAYMENT_METHODS=ALL` agar semua channel aktif tampil; target akhir tetap QRIS (kembalikan ke `QRIS` atau hapus baris setelah aktif).
+- Halaman "QRIS Notify URL" di dashboard DOKU sandbox gagal menyimpan (`"Failed to update notify URL"`; console 404 pada `/dw-qris-merchant-bo/configuration`). Webhook belum terpasang; deteksi pembayaran sementara hanya lewat polling saat halaman status terbuka.
+- Respons sukses `createCheckout` membungkus data di `response.payment.url` (bug parsing sudah diperbaiki).
+- Check Status ditolak `"Request-Timestamp is not in +- 60 second"`: penyebabnya jam Windows terlambat ~92 detik. Solusi: sinkronkan jam (`Set time automatically` / `w32tm /resync`); server DOKU menerima selisih maksimal 60 detik.
+- Simulator DOKU: untuk transaksi Checkout pakai simulator non-SNAP ("Bank BCA VA"), bukan "(SNAP)".
+- Build: `npm run build` (Turbopack) panik di Windows (PostCSS); pakai `npx next build --webpack`. Ada 3 error lint lama di `ReforestationMapComparison.jsx` dan `ReportModal.jsx` (belum diperbaiki).
+- Backend membatasi cek status ke DOKU: setelah umur donasi > 20 detik, cooldown 15 detik per invoice.
+
+### BELUM / LANGKAH BERIKUTNYA
+1. Tiket ke DOKU Care (`care@doku.com` / `help.doku.com`): aktifkan QRIS untuk Checkout sandbox, tanyakan integrasi QRIS yang didukung (Checkout atau SNAP `qr-mpm-generate`), dan perbaiki penyimpanan Notify URL.
+2. Setelah QRIS aktif: set `DOKU_PAYMENT_METHODS=QRIS`, kembalikan teks UI ke QRIS bila perlu, daftarkan Notify URL, dan uji webhook (format notifikasi QRIS bisa berbeda; cek payload yang benar-benar masuk).
+3. Leaderboard donasi (Tahap C): `GET /api/donasi/leaderboard` dari donasi `SUCCESS` saja, nama anonim menjadi `"Anonim"`, serta komponen di halaman donasi.
+4. Pertimbangan: route cron (pola `CRON_SECRET`) untuk rekonsiliasi donasi.

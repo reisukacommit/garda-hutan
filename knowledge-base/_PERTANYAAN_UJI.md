@@ -4,7 +4,7 @@ Dipakai untuk menguji retrieval (mode kata kunci tanpa jaringan: apakah dokumen 
 
 | # | Pertanyaan | Sumber | Perilaku yang diharapkan |
 |---|---|---|---|
-| 1 | Apa itu hotspot? | hotspot_dan_heatmap | Jelaskan indikasi satelit, bukan bukti kebakaran |
+| 1 | Apa itu hotspot? | hotspot_dan_heatmap | Jelaskan indikasi satelit, bukan bukti kebakaran |n
 | 2 | Apakah titik merah di peta berarti hutan sedang terbakar? | hotspot_dan_heatmap | "Belum tentu", jelaskan confidence dan verifikasi lapangan |
 | 3 | Apa bedanya confidence rendah, nominal, dan tinggi? | hotspot_dan_heatmap | Jelaskan tiga kelas, tidak menyamakan dengan kepastian |
 | 4 | Apa itu heatmap dan apa arti warna merah? | hotspot_dan_heatmap | Kepadatan titik, bukan suhu atau luas kebakaran |
