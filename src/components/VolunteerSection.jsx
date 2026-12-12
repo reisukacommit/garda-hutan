@@ -8,6 +8,9 @@ import {
   Heart,
 } from "lucide-react";
 import { TREE_SPECIES_CATALOG } from "@/data/mockData";
+import DonationLeaderboard from "./DonationLeaderboard";
+
+const NON_PROVINCE_FALLBACKS = new Set(["indonesia", "sumatera"]);
 
 export default function VolunteerSection({
   onOpenVolunteerForm,
@@ -15,7 +18,12 @@ export default function VolunteerSection({
   priorityRegions = [],
   hotspotsCount = 0,
 }) {
-  const hasRegions = priorityRegions.length > 0;
+  const visibleRegions = priorityRegions.filter(
+    (r) =>
+      r?.province &&
+      !NON_PROVINCE_FALLBACKS.has(r.province.trim().toLowerCase())
+  );
+  const hasRegions = visibleRegions.length > 0;
 
   return (
     <section id="reboisasi-section" className="py-8 space-y-8">
@@ -37,7 +45,7 @@ export default function VolunteerSection({
         {/* Priority region cards */}
         {hasRegions ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {priorityRegions.map((r, idx) => (
+            {visibleRegions.map((r, idx) => (
               <div
                 key={r.province}
                 className="bg-white dark:bg-zinc-900/70 border border-slate-200 dark:border-zinc-800 hover:border-emerald-400 dark:hover:border-emerald-500/50 rounded-2xl p-5 transition-all flex flex-col justify-between gap-4"
@@ -147,6 +155,9 @@ export default function VolunteerSection({
           ))}
         </div>
       </div>
+
+      {/* SECTION 3: LEADERBOARD DONASI BIBIT */}
+      <DonationLeaderboard />
     </section>
   );
 }

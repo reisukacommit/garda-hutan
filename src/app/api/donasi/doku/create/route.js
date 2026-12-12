@@ -8,7 +8,12 @@ import {
   hasDokuConfig,
   createCheckout,
 } from "@/lib/doku";
-import { createDonation, updateDonationStatus } from "@/lib/donasi-store";
+import {
+  createDonation,
+  getCurrentDokuEnv,
+  updateDonationStatus,
+} from "@/lib/donasi-store";
+import { getPriorityProvinces } from "@/lib/provinsi-prioritas";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +81,36 @@ export async function POST(req) {
 
   const isAnonymous = Boolean(body?.isAnonymous);
   const displayName = sanitizeDisplayName(body?.displayName);
+
+  let province = "AUTO";
+  let hotspotCountSnapshot = null;
+
+  if (
+    body?.province !== undefined &&
+    body?.province !== null &&
+    body?.province !== ""
+  ) {
+    if (typeof body.province !== "string") {
+      return NextResponse.json(
+        { error: "Pilihan provinsi tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (body.province !== "AUTO") {
+      const priority = await getPriorityProvinces({ limit: 5 });
+      const matched = priority.provinces.find((p) => p.name === body.province);
+      if (!matched) {
+        return NextResponse.json(
+          { error: "Pilihan provinsi tidak valid." },
+          { status: 400 }
+        );
+      }
+      province = matched.name;
+      hotspotCountSnapshot = matched.hotspotCount;
+    }
+  }
+
   const invoice = generateInvoice();
 
   const siteUrl = (
@@ -90,6 +125,9 @@ export async function POST(req) {
     amount,
     displayName,
     isAnonymous,
+    env: getCurrentDokuEnv(),
+    province,
+    hotspotCountSnapshot,
   });
 
   try {

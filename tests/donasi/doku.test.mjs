@@ -12,7 +12,11 @@ import {
   nowTimestamp,
   verifyNotification,
 } from "../../src/lib/doku.js";
-import { createFileDonationStore } from "../../src/lib/donasi-store.js";
+import {
+  createFileDonationStore,
+  getLeaderboard,
+  invalidateLeaderboardCache,
+} from "../../src/lib/donasi-store.js";
 
 test("DOKU signature: POST dengan Digest cocok dengan perhitungan standar Non-SNAP", () => {
   const clientId = "MCH-0001-10791114622547";
@@ -245,5 +249,126 @@ test("createCheckout: mem-parsing respons DOKU { message: ['SUCCESS'], response:
     else process.env.DOKU_SECRET_KEY = prevSecret;
     if (prevEnv === undefined) delete process.env.DOKU_ENV;
     else process.env.DOKU_ENV = prevEnv;
+  }
+});
+
+test("leaderboard: filter env & SUCCESS, normalisasi nama, anonim, maks 10, dan invalidasi cache", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gh-lb-"));
+  const storePath = path.join(tmpDir, "donations.json");
+  try {
+    invalidateLeaderboardCache();
+    const store = createFileDonationStore(storePath);
+
+    // 1. Donasi sandbox SUCCESS dengan variasi spasi & huruf besar/kecil
+    await store.createDonation({
+      invoice: "GH-1",
+      amount: 50000,
+      displayName: "  Budi   Santoso ",
+      isAnonymous: false,
+      env: "sandbox",
+      createdAt: "2026-12-01T10:00:00Z",
+    });
+    await store.updateDonationStatus("GH-1", "SUCCESS", {
+      paidAt: "2026-12-01T10:05:00Z",
+    });
+
+    await store.createDonation({
+      invoice: "GH-2",
+      amount: 25000,
+      displayName: "budi santoso",
+      isAnonymous: false,
+      env: "sandbox",
+      createdAt: "2026-12-02T10:00:00Z",
+    });
+    await store.updateDonationStatus("GH-2", "SUCCESS", {
+      paidAt: "2026-12-02T10:05:00Z",
+    });
+
+    // 2. Donasi anonim & tanpa nama digabung ke "Anonim"
+    await store.createDonation({
+      invoice: "GH-3",
+      amount: 30000,
+      displayName: "Rahasia",
+      isAnonymous: true,
+      env: "sandbox",
+      createdAt: "2026-12-03T10:00:00Z",
+    });
+    await store.updateDonationStatus("GH-3", "SUCCESS", {
+      paidAt: "2026-12-03T10:05:00Z",
+    });
+
+    await store.createDonation({
+      invoice: "GH-4",
+      amount: 20000,
+      displayName: "   ",
+      isAnonymous: false,
+      env: "sandbox",
+      createdAt: "2026-12-04T10:00:00Z",
+    });
+    await store.updateDonationStatus("GH-4", "SUCCESS", {
+      paidAt: "2026-12-04T10:05:00Z",
+    });
+
+    // 3. Donasi PENDING dan production tidak ikut terhitung di sandbox
+    await store.createDonation({
+      invoice: "GH-5",
+      amount: 999000,
+      displayName: "Pending User",
+      isAnonymous: false,
+      env: "sandbox",
+    });
+    await store.createDonation({
+      invoice: "GH-6",
+      amount: 500000,
+      displayName: "Prod User",
+      isAnonymous: false,
+      env: "production",
+    });
+    await store.updateDonationStatus("GH-6", "SUCCESS", {
+      paidAt: "2026-12-05T10:05:00Z",
+    });
+
+    const nowMs = Date.parse("2026-12-12T06:00:00Z");
+    const lb = await getLeaderboard({
+      period: "all",
+      env: "sandbox",
+      nowMs,
+      store,
+      useCache: true,
+    });
+
+    assert.equal(lb.totalDonasi, 125000);
+    assert.equal(lb.items.length, 2);
+    assert.deepEqual(lb.items[0], {
+      rank: 1,
+      name: "budi santoso",
+      total: 75000,
+      count: 2,
+    });
+    assert.deepEqual(lb.items[1], {
+      rank: 2,
+      name: "Anonim",
+      total: 50000,
+      count: 2,
+    });
+    // Pastikan tidak ada field invoice atau id internal
+    assert.equal("invoice" in lb.items[0], false);
+
+    // 4. Transisi PENDING -> SUCCESS harus mengosongkan cache otomatis
+    await store.updateDonationStatus("GH-5", "SUCCESS", {
+      paidAt: "2026-12-12T05:50:00Z",
+    });
+    const lbAfter = await getLeaderboard({
+      period: "all",
+      env: "sandbox",
+      nowMs: nowMs + 1000, // Masih dalam 30 detik
+      store,
+      useCache: true,
+    });
+    assert.equal(lbAfter.items[0].name, "Pending User");
+    assert.equal(lbAfter.totalDonasi, 125000 + 999000);
+  } finally {
+    invalidateLeaderboardCache();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

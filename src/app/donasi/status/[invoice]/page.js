@@ -24,6 +24,7 @@ export default function DonationStatusPage() {
 
   const [status, setStatus] = useState(isValidFormat ? "PENDING" : "INVALID");
   const [amount, setAmount] = useState(null);
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [errorMsg, setErrorMsg] = useState(
     isValidFormat ? "" : "Format nomor invoice tidak valid."
   );
@@ -63,6 +64,9 @@ export default function DonationStatusPage() {
 
         if (data?.amount != null) {
           setAmount(data.amount);
+        }
+        if (typeof data?.isAnonymous === "boolean") {
+          setIsAnonymous(data.isAnonymous);
         }
 
         const nextStatus = data?.status || "PENDING";
@@ -142,8 +146,18 @@ export default function DonationStatusPage() {
               Donasi Berhasil Diterima!
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Terima kasih atas kontribusi Anda untuk penanaman bibit dan pemulihan hutan Indonesia.
+              {!isAnonymous
+                ? "Terima kasih! Donasimu tercatat di leaderboard."
+                : "Terima kasih atas kontribusi Anda untuk penanaman bibit dan pemulihan hutan Indonesia."}
             </p>
+            {!isAnonymous && (
+              <Link
+                href="/#leaderboard-donasi"
+                className="inline-flex items-center justify-center text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Lihat Leaderboard Donasi &rarr;
+              </Link>
+            )}
           </div>
         )}
 

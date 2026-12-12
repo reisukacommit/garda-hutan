@@ -178,7 +178,7 @@ Status per 29 November 2026.
 - **node --test**: 39/39 lulus (29 Nov 2026)
 - **npx eslint src/components/AiSummaryCard.jsx**: 0 error, 0 warning (29 Nov 2026)
 
-## Pembayaran DOKU (Checkout, sandbox) — 2026-12-01
+## Pembayaran DOKU (Checkout, sandbox) — diperbarui 2026-12-12
 
 ### SELESAI
 - **Backend**: `src/lib/doku.js` (signature HMAC-SHA256 non-SNAP, `createCheckout`, `verifyNotification`, `getOrderStatus`), penyimpanan donasi atomik `.data/donations.json`, dan route `/api/donasi/doku/create`, `/notify`, `/status`.
@@ -186,17 +186,57 @@ Status per 29 November 2026.
 - **Teruji end-to-end di sandbox**: buat transaksi, halaman bayar DOKU, bayar lewat Simulator (BCA VA non-SNAP), dan status berubah menjadi berhasil lewat polling.
 - **Variabel baru di `.env.example`**: `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, `DOKU_ENV`, `NEXT_PUBLIC_SITE_URL`, `DOKU_PAYMENT_METHODS` (semua tanpa nilai).
 
+### SELESAI TAMBAHAN (2026-12-12)
+- QRIS lewat DOKU Checkout sekarang aktif: barcode QRIS tampil di halaman bayar DOKU (`DOKU_PAYMENT_METHODS=QRIS`; `ALL` menampilkan semua channel).
+- Notify URL sandbox berhasil disimpan di dashboard DOKU (format: `<alamat-tunnel>/api/donasi/doku/notify`). Webhook sekarang bisa menerima notifikasi; polling di halaman status tetap jadi cadangan.
+- Teks UI alur otomatis dibuat netral (`"Bayar Otomatis"`).
+
 ### TEMUAN / CATATAN TEKNIS
-- Checkout dengan QRIS gagal: DOKU membalas 400 `"PAYMENT CHANNEL IS INACTIVE"`, artinya QRIS belum aktif untuk DOKU Checkout di akun sandbox. Sementara `DOKU_PAYMENT_METHODS=ALL` agar semua channel aktif tampil; target akhir tetap QRIS (kembalikan ke `QRIS` atau hapus baris setelah aktif).
-- Halaman "QRIS Notify URL" di dashboard DOKU sandbox gagal menyimpan (`"Failed to update notify URL"`; console 404 pada `/dw-qris-merchant-bo/configuration`). Webhook belum terpasang; deteksi pembayaran sementara hanya lewat polling saat halaman status terbuka.
 - Respons sukses `createCheckout` membungkus data di `response.payment.url` (bug parsing sudah diperbaiki).
 - Check Status ditolak `"Request-Timestamp is not in +- 60 second"`: penyebabnya jam Windows terlambat ~92 detik. Solusi: sinkronkan jam (`Set time automatically` / `w32tm /resync`); server DOKU menerima selisih maksimal 60 detik.
 - Simulator DOKU: untuk transaksi Checkout pakai simulator non-SNAP ("Bank BCA VA"), bukan "(SNAP)".
 - Build: `npm run build` (Turbopack) panik di Windows (PostCSS); pakai `npx next build --webpack`. Ada 3 error lint lama di `ReforestationMapComparison.jsx` dan `ReportModal.jsx` (belum diperbaiki).
 - Backend membatasi cek status ke DOKU: setelah umur donasi > 20 detik, cooldown 15 detik per invoice.
 
-### BELUM / LANGKAH BERIKUTNYA
-1. Tiket ke DOKU Care (`care@doku.com` / `help.doku.com`): aktifkan QRIS untuk Checkout sandbox, tanyakan integrasi QRIS yang didukung (Checkout atau SNAP `qr-mpm-generate`), dan perbaiki penyimpanan Notify URL.
-2. Setelah QRIS aktif: set `DOKU_PAYMENT_METHODS=QRIS`, kembalikan teks UI ke QRIS bila perlu, daftarkan Notify URL, dan uji webhook (format notifikasi QRIS bisa berbeda; cek payload yang benar-benar masuk).
-3. Leaderboard donasi (Tahap C): `GET /api/donasi/leaderboard` dari donasi `SUCCESS` saja, nama anonim menjadi `"Anonim"`, serta komponen di halaman donasi.
-4. Pertimbangan: route cron (pola `CRON_SECRET`) untuk rekonsiliasi donasi.
+### BELUM / MASALAH TERBUKA
+- Simulator pembayaran QRIS tidak ditemukan di dashboard sandbox (menu Simulator dan `sandbox.doku.com/qris-simulator/`); menunggu jawaban support DOKU. Selama itu, uji alur deteksi pembayaran memakai channel BCA VA (non-SNAP) dengan `DOKU_PAYMENT_METHODS=ALL`.
+- Format notifikasi QRIS di webhook belum teruji; jika `/notify` membalas 401 untuk QRIS, diagnosis format/signature notifikasi (jangan melonggarkan verifikasi signature).
+
+## Leaderboard donasi (2026-12-12)
+
+### SELESAI
+- `GET /api/donasi/leaderboard` (query `period=all|month`, hanya donasi `SUCCESS` dan `env` sesuai `DOKU_ENV`, dikelompokkan per `displayName` ternormalisasi, donasi anonim/tanpa nama digabung menjadi `"Anonim"`, mengembalikan maks 10 teratas `{ rank, name, total, count }` + `totalDonasi`, tanpa mengembalikan `invoice`/id internal).
+- Field `env` (`sandbox`/`production`, default `sandbox`; data lama dianggap `sandbox`) disimpan pada donasi agar data uji tidak ikut saat production.
+- Cache memori 30 detik yang otomatis dikosongkan saat donasi berpindah `PENDING -> SUCCESS` (baik dari webhook maupun polling).
+- Komponen UI `src/components/DonationLeaderboard.jsx` di halaman donasi (`VolunteerSection.jsx`) serta pesan `"Terima kasih! Donasimu tercatat di leaderboard"` pada `/donasi/status/[invoice]` saat `SUCCESS` dan tidak anonim.
+- **Keterbatasan**: donatur bernama sama tergabung (belum ada login). Nomor HP donatur sengaja tidak dikumpulkan.
+
+## Lokasi donasi (provinsi dinamis) — 2026-12-12
+
+### SELESAI (backend)
+- `src/lib/provinsi-prioritas.js`: `getPriorityProvinces({ limit: 5 })` memakai `provinceBreakdown` dari `fetchFirmsHotspots()` (jendela 24 jam, cache 10 menit). Entri fallback `"Indonesia"` dan `"Sumatera"` (nilai cadangan `resolveIndonesianGeography`) disaring dengan pencocokan persis. Catatan: pemetaan provinsi memakai bounding box, jadi jumlah titik panas per provinsi **PERKIRAAN**.
+- `GET /api/donasi/lokasi` mengembalikan `{ provinces, asOf, windowLabel, degraded }`.
+- Route `POST /api/donasi/doku/create` menerima `province` (`"AUTO"` atau salah satu provinsi dari daftar saat itu, divalidasi di server), menyimpan `province` dan `hotspotCountSnapshot`.
+- Bagian **"Wilayah Prioritas Pemulihan"** (`VolunteerSection.jsx`) tidak lagi menampilkan kartu fallback `"Indonesia"`/`"Sumatera"`.
+
+### BELUM (langkah berikutnya, UI donasi)
+- Kartu bibit: ganti teks daerah dengan tipe habitat; ganti tombol `"Pilih Bibit Ini"` dengan satu CTA `"Donasi Sekarang"`; catatan `"Jenis bibit ditentukan Garda Hutan sesuai kondisi lahan di lokasi"`.
+- Modal donasi (tab Bayar Otomatis): judul `"Donasi Bibit untuk Restorasi"`; hapus tombol nominal preset, sisakan satu input nominal bebas (min Rp 10.000, maks Rp 10.000.000, hanya digit); pilihan lokasi dari `/api/donasi/lokasi` dengan `"Prioritas Garda Hutan (otomatis)"` sebagai default, daftar provinsi dengan jumlah titik panas perkiraan dan waktu data; kirim `province` ke `POST create`; catatan `"Lokasi bersifat prioritas; Garda Hutan menentukan titik tanam dan jenis bibit"`. Tab `"Alur Manual (Cadangan)"` jangan diubah.
+
+## Cara menjalankan (dev + tunnel)
+- Terminal 1: `npm run dev`. Terminal 2: `cloudflared tunnel --url http://localhost:3000` (URL berubah setiap tunnel dijalankan ulang; jangan restart tunnel selama demo).
+- Setiap URL tunnel baru: ubah `NEXT_PUBLIC_SITE_URL` di `.env.local` (tanpa garis miring akhir), restart `npm run dev`, dan perbarui Notify URL di dashboard DOKU Sandbox (QRIS Settings).
+- Sinkronkan jam Windows (selisih > 60 detik membuat DOKU menolak Check Status).
+- Simulator DOKU: untuk transaksi Checkout pakai simulator non-SNAP (mis. `"Bank BCA VA"`), bukan yang berlabel `(SNAP)`.
+- Build: `npx next build --webpack` (Turbopack panik di Windows). 3 error lint lama di `ReforestationMapComparison.jsx` dan `ReportModal.jsx` belum diperbaiki.
+
+## Catatan untuk sesi berikutnya (aturan kerja)
+- Jangan membuka atau mencetak `.env.local`; jangan menulis nilai key ke file atau log. Catatan: `.env.local` ter-commit di repo private atas kesepakatan dengan teman; semua key (NASA FIRMS, Gemini, `CRON_SECRET`, DOKU) **WAJIB** diganti dan `.env.local` **WAJIB** berhenti dilacak (`git rm --cached`) sebelum repo dipublikasikan.
+- Tugas dibuat kecil dan hemat token (kuota Antigravity per akun terbatas).
+- Penyimpanan donasi sekarang `.data/donations.json`; saat di-hosting wajib pindah ke database (rencana: Supabase) dengan mengganti isi `src/lib/donasi-store.js` saja.
+- Bersihkan log diagnostik sementara di `getOrderStatus` dan route status setelah stabil. Opsional: route cron (pola `CRON_SECRET`) untuk rekonsiliasi donasi `PENDING`; total donasi per provinsi di leaderboard.
+- Tiket support DOKU: tanyakan simulator QRIS untuk Checkout.
+
+## Status Lint & Unit Tests Terakhir (2026-12-12)
+- **node --test**: 51/51 lulus (seluruh suite chat, RAG, summary, DOKU, leaderboard, provinsi prioritas).
+- **ESLint**: 0 error pada seluruh file yang diubah/dibuat.
