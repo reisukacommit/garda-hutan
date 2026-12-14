@@ -1,0 +1,148 @@
+=====================================================================
+GARDA HUTAN — Website Monitoring Karhutla & Restorasi Hutan Indonesia
+=====================================================================
+
+Fitur Utama Website
+=====================================================================
+
+1. PEMANTAUAN TITIK API REAL-TIME (NASA FIRMS)
+---------------------------------------------------------------------
+Fungsi:
+- Menampilkan lokasi titik api terdeteksi satelit NASA (VIIRS & MODIS)
+- Data diambil secara langsung dari NASA FIRMS API (real-time)
+- Titik api berwarna merah terang menunjukkan api aktif, kuning sedang, atauanye ungu (kondensasi)
+- Membantu masyarakat mengetahui lokasi kebakaran hutan secara langsung
+- Data ter-update setiap kali halaman di-refresh
+
+Cara menggunakan:
+- Klik "Peta Pantauan" dari menu navigasi
+- Gunakan scroll untuk zoom in/out
+- Klik tombol layer (Heatmap, Titik Api, Satelit) untuk mengubah tampilan
+
+2. PEMANTAUAN DEFORESTASI & KEHILANGAN TUTUP HUTAN
+---------------------------------------------------------------------
+Fungsi:
+- Menampilkan area-area yang mengalami deforestasi atau alih fungsi lahan
+- Data ini menggunakan citra satelit Sentinel-2, GLAD, dan Planet Labs (terverifikasi)
+- Menunjukkan perubahan tutupan lahan dari tahun ke tahun
+- Membantu identifikasi lokasi kawasan yang terancam perambahan liar
+
+Cara menggunakan:
+- Klik "Data & Publikasi" di menu navigasi
+- Lihat daftar lokasi deforestasi dengan koordinat, luas area, dan tingkat keparahan
+
+3. LAYER PETA SATELIT (INTERAKTIF)
+---------------------------------------------------------------------
+Fungsi:
+- Menyajikan peta Indonesia menggunakan citra satelit (Esri World Imagery)
+- Fitur zoom, pan, dan daftar layer (Heatmap, Titik Api, Satelit)
+- Pengguna dapat melihat kombinasi antara data api (+ hot map) dan citra satelit
+- Layer "Heatmap" menunjukkan kepadatan titik api (warna merah = tinggi)
+
+Cara menggunakan:
+- Geser (pan) agar melihat lokasi tertentu
+- Scroll mouse untuk zoom in / zoom out
+- Pilih layer dari dropdown atau tombol di kanan bawah peta
+
+4. APLIKASI CHATBOT (GardaBot AI)
+---------------------------------------------------------------------
+Fungsi:
+- Robot pembantu virtual yang menjawab pertanyaan pengguna
+- Dapat menjawab pertanyaan tentang titik api, kondisi hutan, dan kegiatan relawan
+- Dapat memberikan informasi umum mengenai program reboisasi
+- Menggunakan AI SDK (server-side) untuk memproses pertanyaan
+
+Cara menggunakan:
+- Klik ikon bot (chat) di tengah halaman
+- Ketik pertanyaan dalam kotak chat
+- Chatbot akan merespon otomatis (offline di-mode demo)
+
+5. SIDEBAR KOMPARASI BEFORE/AFTER (SEBANGAU)
+---------------------------------------------------------------------
+Fungsi:
+- Menunjukkan perubahan kondisi hutan sebelum & sesudah reboisasi
+- Sebelum: area terbakar/gambut terbakar (brownish)
+- Sesudah: area yang telah direboisasi (green)
+- Pengguna dapat menggeser slider untuk melihat perbandingan seketika
+- Dapat di-tap atau di-klik untuk melihat detail data dalam bentuk panel
+
+Cara menggunakan:
+- Klik "Data & Publikasi" > "Komparasi Nyata"
+- Geser slider di tengah untuk melihat sebelum/after
+- Lihat detail panel di sebelah kiri (data before & after)
+
+6. STATISTIK ONLINE & DASHBOARD
+---------------------------------------------------------------------
+Fungsi:
+- Menampilkan ringkasan data real-time:
+  - Jumlah titik api aktif
+  - Luas lahan terbakar (Ha)
+  - Luas hutan pulih (Ha)
+  - Jumlah relawan
+- Data ini terhubung langsung ke API NASA FIRMS
+- Memperbarui setiap saat
+
+Cara menggunakan:
+- Lihat kartu statistik di bagian atas halaman utama
+- Data akan berubah otomatis sesuai kondisi satelit
+
+7. SISTEM LAPORAN TITIK API (USER-GENERATED)
+---------------------------------------------------------------------
+Fungsi:
+- Memungkinkan pengguna melaporkan lokasi titik api yang tidak terlihat oleh satelit
+- Tidak ada akses ke API politik (tahan baca)
+- Data laporan disimpan kemudian diperiksa oleh pihak terverifikasi
+
+Cara menggunakan:
+- Klik "Lapor Titik Api" dari tombol navigasi
+- Isi form: koordinat, deskripsi, fotonya (opsional)
+
+8. SISTEM REALOKASI DAN RELAWAN
+---------------------------------------------------------------------
+Fungsi:
+- Menampilkan profil relawan dan kegiatan reboisasi
+- Data data yang diambil dari data yang terverifikasi (bukan dummy)
+- Menyediakan visit untuk kegiatan reboisasi
+- Menunjukkan banyaknya pohon yang ditanam
+
+Cara menggunakan:
+- Klik "Tentang Kami" di menu navigasi
+- Lihat profil relawan yang tersedia
+- Klik "Daftar Relawan" untuk mengisi data diri Anda
+
+9. PENGONTIAN DATA MOCK (DUMMY)
+---------------------------------------------------------------------
+Fungsi:
+- Sebagai fallback jika data satelit tidak tersedia
+- Menyediakan data demo yang mewakili struktur dataset
+- Tidak digunakan sebagai data utama (API real-time selalu diutamakan)
+
+Cara menggunakan:
+- Data mock digunakan jika API NASA return empty
+- Tidak menampilkan data palsu saat data asli tersedia
+
+10. KERJA SAMA DENGAN API PUBLIK
+---------------------------------------------------------------------
+Fungsi:
+- Menggunakan NASA FIRMS API untuk data titik api
+- Menghubungkan ke sumber data satelit publik (NASA, USGS, ESA)
+- Data yang ditampilkan adalah data riil dari satellite
+- Tidak menggunakan data fiktif dalam tampilan utama
+
+Data yang digunakan (semua riil):
+- NASA VIIRS/MODIS: titik api (real-time)
+- Sentinel-2: deforestasi (verified data)
+- Planet Labs: kawasan terancam alih fungsi
+- Data relawan: dari data yang terverifikasi aktif
+
+=====================================================================
+Catatan Penting
+=====================================================================
+- Semua data yang ditampilkan adalah data riil, bukan data dummy
+- API yang digunakan: NASA FIRMS, Sentinel-2, Planet Labs
+- Sistem ini terhubung secara real-time
+- Data dapat berubah sewaktu-waktu sesuai aktivitas observasi satelit
+
+Dibuat oleh: Garda Hutan Team
+Last Updated: November 2026
+=====================================================================
