@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Bot,
   X,
   Send,
-  Key,
   RotateCcw,
   Minimize2,
   Maximize2,
@@ -39,11 +38,88 @@ export default function AiChatbot({ isOpen, onToggle, onClose }) {
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showKeyInput, setShowKeyInput] = useState(false);
-  const [customApiKey, setCustomApiKey] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Posisi tombol mengambang yang bisa digeser pengguna
+  const [btnPos, setBtnPos] = useState(null);
+  const dragState = useRef(null);
   const messagesEndRef = useRef(null);
+
+  // Muat posisi tersimpan lalu kunci ke dalam viewport
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("garda_bot_btn_pos");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Number.isFinite(parsed?.x) && Number.isFinite(parsed?.y)) {
+          setBtnPos({ x: parsed.x, y: parsed.y });
+        }
+      }
+    } catch {}
+  }, []);
+
+  const clampPos = useCallback((x, y) => {
+    const size = 44;
+    const maxX = Math.max(0, window.innerWidth - size - 8);
+    const maxY = Math.max(0, window.innerHeight - size - 8);
+    return {
+      x: Math.min(Math.max(8, x), maxX),
+      y: Math.min(Math.max(8, y), maxY),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!btnPos) return;
+    const onResize = () => setBtnPos((prev) => clampPos(prev.x, prev.y));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [btnPos, clampPos]);
+
+  const handleBtnPointerDown = (e) => {
+    dragState.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      base: btnPos || {
+        x: window.innerWidth - 44 - 20,
+        y: window.innerHeight - 44 - 20,
+      },
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleBtnPointerMove = (e) => {
+    const st = dragState.current;
+    if (!st) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) st.moved = true;
+    if (!st.moved) return;
+    setBtnPos(clampPos(st.base.x + dx, st.base.y + dy));
+  };
+
+  const handleBtnPointerUp = (e) => {
+    const st = dragState.current;
+    dragState.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    if (!st) return;
+    if (st.moved) {
+      setBtnPos((prev) => {
+        const clamped = clampPos(
+          (prev || st.base).x,
+          (prev || st.base).y
+        );
+        try {
+          localStorage.setItem("garda_bot_btn_pos", JSON.stringify(clamped));
+        } catch {}
+        return clamped;
+      });
+    } else {
+      onToggle && onToggle();
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -69,10 +145,7 @@ export default function AiChatbot({ isOpen, onToggle, onClose }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedMessages,
-          customApiKey: customApiKey.trim() || undefined,
-        }),
+        body: JSON.stringify({ messages: updatedMessages }),
       });
 
       const data = await res.json();
@@ -175,19 +248,26 @@ export default function AiChatbot({ isOpen, onToggle, onClose }) {
 
   return (
     <>
-      {/* FLOATING CHAT BUTTON */}
+      {/* FLOATING CHAT BUTTON — minimal, bisa digeser ke mana saja */}
       {!isOpen && (
         <button
           type="button"
-          onClick={onToggle}
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#5cb55d] hover:bg-[#8dd1d3] text-black font-bold px-5 min-h-[48px] rounded-full border border-black shadow-lg transition-colors text-xs uppercase tracking-[0.04em] cursor-pointer"
-          aria-label="Tanya GardaBot AI"
+          aria-label="Tanya GardaBot AI (geser untuk memindahkan)"
+          title="Tanya GardaBot AI — tahan & geser untuk memindahkan"
+          onPointerDown={handleBtnPointerDown}
+          onPointerMove={handleBtnPointerMove}
+          onPointerUp={handleBtnPointerUp}
+          className="fixed z-50 w-11 h-11 rounded-full bg-[#5cb55d] hover:bg-[#8dd1d3] text-black border border-black shadow-lg flex items-center justify-center cursor-pointer touch-none select-none transition-colors"
+          style={
+            btnPos
+              ? { left: btnPos.x, top: btnPos.y, right: "auto", bottom: "auto" }
+              : { right: 20, bottom: 20 }
+          }
         >
-          <div className="relative">
+          <span className="relative">
             <Bot className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#ff2f22] border border-black rounded-full" />
-          </div>
-          <span>Tanya GardaBot AI</span>
+            <span className="absolute -top-1 -right-1.5 w-2 h-2 bg-[#ff2f22] border border-black rounded-full" />
+          </span>
         </button>
       )}
 
@@ -222,15 +302,6 @@ export default function AiChatbot({ isOpen, onToggle, onClose }) {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setShowKeyInput(!showKeyInput)}
-                title="Atur Kunci API Gemini (Opsional)"
-                aria-label="Atur Kunci API Gemini"
-                className="p-2 rounded-lg hover:bg-black/10 transition-colors cursor-pointer"
-              >
-                <Key className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
                 onClick={handleResetChat}
                 title="Mulai Ulang Percakapan"
                 aria-label="Mulai Ulang Percakapan"
@@ -256,26 +327,6 @@ export default function AiChatbot({ isOpen, onToggle, onClose }) {
               </button>
             </div>
           </div>
-
-          {/* Optional Gemini API Key */}
-          {showKeyInput && (
-            <div className="bg-[#ebe5de] dark:bg-[#141413] border-b border-black dark:border-[#434039] p-2.5 flex items-center gap-2 text-xs">
-              <input
-                type="password"
-                placeholder="Google Gemini API Key (Opsional)"
-                value={customApiKey}
-                onChange={(e) => setCustomApiKey(e.target.value)}
-                className="bg-[#f7f5ee] dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[8px] px-2.5 py-1.5 text-xs flex-1 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowKeyInput(false)}
-                className="text-xs bg-[#5cb55d] border border-black text-black font-bold px-3 py-1.5 rounded-[8px] cursor-pointer"
-              >
-                Simpan
-              </button>
-            </div>
-          )}
 
           {/* Messages Thread */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#ebe5de]/50 dark:bg-[#141413]">

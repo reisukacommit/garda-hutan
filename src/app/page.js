@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import Navbar from "@/components/Navbar";
+import HeroFireCarousel from "@/components/HeroFireCarousel";
 import AiSummaryCard from "@/components/AiSummaryCard";
 import StatsOverview from "@/components/StatsOverview";
 import TelemetryPanel from "@/components/TelemetryPanel";
@@ -22,7 +22,7 @@ import {
   MarqueeTicker,
 } from "@/components/MotionPrimitives";
 
-import { Compass, UserPlus, ChevronDown } from "lucide-react";
+import { Compass, UserPlus, ChevronDown, Flame, HeartHandshake } from "lucide-react";
 
 export default function Home() {
   const [hotspots, setHotspots] = useState([]);
@@ -40,8 +40,9 @@ export default function Home() {
 
   // Modals state
   const [volunteerModalOpen, setVolunteerModalOpen] = useState(false);
-  const [volunteerPrefilledLocation, setVolunteerPrefilledLocation] = useState("");
-  const [adoptedTree, setAdoptedTree] = useState(null);
+  const [modalMode, setModalMode] = useState("volunteer");
+  const [modalPrefilledLocation, setModalPrefilledLocation] = useState("");
+  const [modalProvince, setModalProvince] = useState("AUTO");
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [chatBotOpen, setChatBotOpen] = useState(false);
 
@@ -149,14 +150,14 @@ export default function Home() {
   }, [hotspotsCount, priorityRegions, weatherSummary]);
 
   const handleOpenVolunteer = (loc = "") => {
-    setAdoptedTree(null);
-    setVolunteerPrefilledLocation(loc);
+    setModalMode("volunteer");
+    setModalPrefilledLocation(loc);
     setVolunteerModalOpen(true);
   };
 
-  const handleOpenAdopt = (tree) => {
-    setAdoptedTree(tree);
-    setVolunteerPrefilledLocation(`Adopsi Bibit ${tree.name}`);
+  const handleOpenDonation = (province = "AUTO") => {
+    setModalMode("donasi");
+    setModalProvince(province || "AUTO");
     setVolunteerModalOpen(true);
   };
 
@@ -169,6 +170,10 @@ export default function Home() {
     }
     if (value === "__chat__") {
       setChatBotOpen(true);
+      return;
+    }
+    if (value === "__donasi__") {
+      handleOpenDonation("AUTO");
       return;
     }
     const el = document.getElementById(value);
@@ -184,7 +189,6 @@ export default function Home() {
       {/* NAVBAR & SCROLL BAR */}
       <Navbar
         onOpenReport={() => setReportModalOpen(true)}
-        onOpenVolunteer={handleOpenVolunteer}
         onOpenChat={() => setChatBotOpen(true)}
         hotspotsCount={hotspotsCount ?? 0}
       />
@@ -195,14 +199,7 @@ export default function Home() {
         id="hero-section"
         className="relative overflow-hidden border-b border-black dark:border-[#434039] pt-16 min-h-[560px] flex items-center justify-center bg-[#f7f5ee] dark:bg-[#181818]"
       >
-        <Image
-          src="/images/comparison/sebangau-after.jpg"
-          alt="Hamparan hutan tropis Indonesia"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover opacity-25 dark:opacity-20 pointer-events-none select-none"
-        />
+        <HeroFireCarousel />
 
         {/* Rotating WasteNot-style Editorial Seal */}
         <div className="hidden md:block absolute top-24 right-8 z-10">
@@ -235,8 +232,9 @@ export default function Home() {
                 <option value="telemetry-section">Cuaca &amp; US-AQI (8 Stasiun)</option>
                 <option value="comparison-section">Komparasi Kerusakan Hutan</option>
                 <option value="volunteer-section">Wilayah Prioritas Pemulihan</option>
-                <option value="adopsi-section">Katalog Bibit Endemik</option>
+                <option value="adopsi-section">Referensi Bibit Endemik</option>
                 <option value="leaderboard-donasi">Leaderboard Donasi Bibit</option>
+                <option value="__donasi__">Donasi Bibit untuk Provinsi</option>
                 <option value="__report__">Lapor Kebakaran Darurat</option>
                 <option value="__chat__">Tanya GardaBot AI</option>
               </select>
@@ -249,10 +247,20 @@ export default function Home() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <MagneticWrap>
-              <a href="#map-section" className="wn-btn text-xs sm:text-sm uppercase">
-                <Compass className="w-4 h-4" />
+              <a href="#map-section" className="wn-btn-paper text-xs sm:text-sm uppercase">
+                <Compass className="w-4 h-4 text-[#1b6523] dark:text-[#5cb55d]" />
                 <span>Buka Peta</span>
               </a>
+            </MagneticWrap>
+            <MagneticWrap>
+              <button
+                type="button"
+                onClick={() => handleOpenDonation("AUTO")}
+                className="wn-btn text-xs sm:text-sm uppercase"
+              >
+                <HeartHandshake className="w-4 h-4" />
+                <span>Donasi Bibit Provinsi</span>
+              </button>
             </MagneticWrap>
             <MagneticWrap>
               <button
@@ -262,6 +270,16 @@ export default function Home() {
               >
                 <UserPlus className="w-4 h-4 text-[#1b6523] dark:text-[#5cb55d]" />
                 <span>Daftar Relawan</span>
+              </button>
+            </MagneticWrap>
+            <MagneticWrap>
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[13px] border border-black dark:border-[#434039] bg-[#ff2f22] hover:bg-[#da5e50] text-white font-semibold text-xs sm:text-sm uppercase tracking-[0.04em] transition-colors cursor-pointer"
+              >
+                <Flame className="w-4 h-4" />
+                <span>Lapor Titik Api</span>
               </button>
             </MagneticWrap>
           </div>
@@ -405,7 +423,7 @@ export default function Home() {
           <div className="max-w-[1400px] mx-auto px-4 sm:px-8">
             <VolunteerSection
               onOpenVolunteerForm={handleOpenVolunteer}
-              onOpenAdoptModal={handleOpenAdopt}
+              onOpenDonationForm={handleOpenDonation}
               priorityRegions={priorityRegions}
               hotspotsCount={hotspotsCount ?? 0}
             />
@@ -431,8 +449,9 @@ export default function Home() {
       <VolunteerModal
         isOpen={volunteerModalOpen}
         onClose={() => setVolunteerModalOpen(false)}
-        prefilledLocation={volunteerPrefilledLocation}
-        adoptedTree={adoptedTree}
+        mode={modalMode}
+        prefilledLocation={modalPrefilledLocation}
+        prefilledProvince={modalProvince}
       />
 
       <ReportModal

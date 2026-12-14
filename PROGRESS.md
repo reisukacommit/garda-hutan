@@ -240,3 +240,25 @@ Status per 29 November 2026.
 ## Status Lint & Unit Tests Terakhir (2026-12-12)
 - **node --test**: 51/51 lulus (seluruh suite chat, RAG, summary, DOKU, leaderboard, provinsi prioritas).
 - **ESLint**: 0 error pada seluruh file yang diubah/dibuat.
+
+## Navbar minimal, donasi per provinsi, admin panel, hero carousel — 2026-12-14
+
+### SELESAI
+- **Navbar minimalis**: tombol desktop "Lapor Titik Api" dan "Gabung Relawan" dipindah ke hero; header kini hanya brand, 4 tautan seksi, toggle tema, dan menu dua-titik mobile (drawer mobile tetap menyediakan baris "Lapor Titik Api" dan GardaBot).
+- **Hero carousel hutan terbakar**: `src/components/HeroFireCarousel.jsx` memutar 3 foto lokal `public/images/comparison/*-before.jpg` (Sebangau, Riau, Papua) dengan crossfade 6 detik, keterangan lokasi, dan indikator titik; CTA hero kini: Buka Peta (paper), Donasi Bibit Provinsi (primary), Daftar Relawan (paper), Lapor Titik Api (vermilion).
+- **Donasi per daerah (UI)** — sesuai rencana "BELUM (UI donasi)":
+  - Kartu bibit menjadi referensi edukatif (baris Tipe Habitat/Serapan/Fungsi) tanpa tombol per kartu; satu CTA seksi "Donasi Sekarang".
+  - Kartu wilayah prioritas kini punya tombol "Donasi" (membuka modal praisi provinsi tersebut) di samping "Relawan".
+  - Modal donasi baru (`VolunteerModal.jsx` mode `donasi`): judul "Donasi Bibit untuk Restorasi"; nominal bebas tunggal (hanya digit, min Rp 10.000, maks Rp 10.000.000); pilihan provinsi dari `GET /api/donasi/lokasi` dengan opsi default "Prioritas Garda Hutan (otomatis)" + jumlah titik panas perkiraan; pilihan alokasi Bibit/Konsumsi relawan (backend `allocation` sudah ada); POST create kini mengirim `province` dan `allocation`; catatan "Lokasi bersifat prioritas; Garda Hutan menentukan titik tanam dan jenis bibit". Formulir relawan (alur manual) tidak diubah.
+- **Admin panel baru** (`/admin`, `src/app/admin/page.jsx`):
+  - Gerbang kunci `ADMIN_KEY` (disimpan di `sessionStorage`), gaya editorial wn-card.
+  - `GET /api/admin/overview` (header `x-admin-key`): agregasi stat donasi (total per status, total nominal SUCCESS, total per provinsi dengan label khusus untuk `AUTO`), 25 donasi terakhir termask (nama anonim tidak dibocorkan), alokasi bibit tersimpan, snapshot provinsi prioritas, env aktif. 401 jika kunci salah.
+  - `GET/POST /api/admin/alokasi`: admin menetapkan jenis bibit per provinsi (divalidasi terhadap nama katalog `TREE_SPECIES_CATALOG`) + catatan opsional; disimpan atomik di `.data/allocations.json`.
+  - `src/lib/admin-store.js`: `verifyAdminKey` (timing-safe via hash), `aggregateDonationStats`, `sanitizeAllocationInput`, `createAllocationStore` — murni dan teruji unit.
+- **Tombol GardaBot minimalis & dapat dipindahkan**: tombol ikon bulat 44px; tahan-geser memindahkan posisi (clamp viewport, posisi disimpan di `localStorage`), klik singkat membuka chat; UI input API key Gemini dihapus (backend memang sudah mengabaikannya).
+- **Pembersihan**: komponen tak terpakai `ReforestationMapComparison.jsx`, `ReforestationMapSliderInner.jsx`, `CommandCockpit.jsx` dihapus (sekaligus menghapus error lint lama di file tersebut).
+- **Env**: `ADMIN_KEY` ditambahkan ke `.env.example` (kosong) dan diisi nilai acak di `.env.local` tanpa dicetak ke log/berkas lain.
+
+### CATATAN
+- Donasi tetap tersimpan di `.data/donations.json`; saat produksi tetap rencanakan migrasi ke database via penggantian `src/lib/donasi-store.js` saja (alokasi admin pun perlu ikut dimigrasi dari `.data/allocations.json`).
+- Nilai `ADMIN_KEY` harus dirahasiakan; tambahkan/rotasi lewat env, bukan kode.

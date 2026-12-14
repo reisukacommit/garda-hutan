@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import {
   X,
@@ -17,9 +17,9 @@ import {
   Check,
   Loader2,
   AlertCircle,
+  HeartHandshake,
 } from "lucide-react";
 
-const PRESET_AMOUNTS = [10000, 25000, 50000, 100000, 250000, 500000];
 const MIN_DONATION = 10000;
 const MAX_DONATION = 10000000;
 
@@ -39,17 +39,24 @@ function isValidDokuPaymentUrl(rawUrl) {
 export default function VolunteerModal({
   isOpen,
   onClose,
+  mode = "volunteer",
   prefilledLocation = "",
-  adoptedTree = null,
-  onVolunteerSuccess,
+  prefilledProvince = "AUTO",
 }) {
-  const [paymentMode, setPaymentMode] = useState("qris");
-  const [amountInput, setAmountInput] = useState("50000");
+  const isDonation = mode === "donasi";
+
+  // ===== State alur donasi per provinsi =====
+  const [amountInput, setAmountInput] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
-  const [qrisLoading, setQrisLoading] = useState(false);
-  const [qrisError, setQrisError] = useState("");
+  const [allocation, setAllocation] = useState("bibit");
+  const [province, setProvince] = useState(prefilledProvince || "AUTO");
+  const [lokasi, setLokasi] = useState(null);
+  const [lokasiLoading, setLokasiLoading] = useState(false);
+  const [payLoading, setPayLoading] = useState(false);
+  const [payError, setPayError] = useState("");
 
+  // ===== State alur relawan (tidak diubah) =====
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -59,31 +66,59 @@ export default function VolunteerModal({
     role: "Relawan Lapangan (Aksi Tanam & Pembibitan)",
     treeCount: 1,
   });
-
   const [ticketData, setTicketData] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  // Muat daftar provinsi prioritas hanya saat modal donasi dibuka
+  useEffect(() => {
+    if (!isOpen || !isDonation || lokasi) return;
+    let active = true;
+    setLokasiLoading(true);
+    fetch("/api/donasi/lokasi", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        setLokasi(data || { provinces: [], asOf: null, windowLabel: "24 jam terakhir", degraded: true });
+      })
+      .catch(() => {
+        if (active) setLokasi({ provinces: [], asOf: null, windowLabel: "24 jam terakhir", degraded: true });
+      })
+      .finally(() => {
+        if (active) setLokasiLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isDonation, lokasi]);
+
+  // Sinkronkan provinsi praisi setiap kali modal dibuka
+  useEffect(() => {
+    if (isOpen) setProvince(prefilledProvince || "AUTO");
+  }, [isOpen, prefilledProvince]);
+
   if (!isOpen) return null;
 
-  const parsedAmount = Number(amountInput);
+  const digitsOnly = amountInput.replace(/\D/g, "").slice(0, MAX_DONATION.toString().length);
+  const parsedAmount = Number(digitsOnly);
   const isAmountValid =
+    digitsOnly.length > 0 &&
     Number.isInteger(parsedAmount) &&
     parsedAmount >= MIN_DONATION &&
     parsedAmount <= MAX_DONATION;
 
-  const handleQrisSubmit = async (e) => {
+  const handleDonationSubmit = async (e) => {
     e.preventDefault();
-    if (qrisLoading) return;
+    if (payLoading) return;
 
     if (!isAmountValid) {
-      setQrisError(
+      setPayError(
         `Nominal donasi harus bilangan bulat antara Rp ${MIN_DONATION.toLocaleString("id-ID")} dan Rp ${MAX_DONATION.toLocaleString("id-ID")}.`
       );
       return;
     }
 
-    setQrisLoading(true);
-    setQrisError("");
+    setPayLoading(true);
+    setPayError("");
 
     try {
       const res = await fetch("/api/donasi/doku/create", {
@@ -93,49 +128,41 @@ export default function VolunteerModal({
           amount: parsedAmount,
           displayName: isAnonymous ? "" : displayName.trim().slice(0, 40),
           isAnonymous,
+          province,
+          allocation,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 429) {
-        setQrisError(
-          "Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu sebentar sebelum mencoba lagi."
-        );
-        setQrisLoading(false);
+        setPayError("Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu sebentar sebelum mencoba lagi.");
+        setPayLoading(false);
         return;
       }
 
       if (res.status === 503) {
-        setQrisError(
-          "Layanan pembayaran otomatis sedang tidak tersedia. Silakan coba lagi nanti atau gunakan opsi cadangan."
-        );
-        setQrisLoading(false);
+        setPayError("Layanan pembayaran otomatis sedang tidak tersedia. Silakan coba lagi nanti atau gunakan opsi cadangan.");
+        setPayLoading(false);
         return;
       }
 
       if (!res.ok) {
-        setQrisError(
-          data?.error || "Gagal membuat sesi pembayaran. Silakan coba lagi."
-        );
-        setQrisLoading(false);
+        setPayError(data?.error || "Gagal membuat sesi pembayaran. Silakan coba lagi.");
+        setPayLoading(false);
         return;
       }
 
       if (!isValidDokuPaymentUrl(data?.paymentUrl)) {
-        setQrisError(
-          "Tautan pembayaran dari gateway tidak valid. Pengalihan dibatalkan demi keamanan."
-        );
-        setQrisLoading(false);
+        setPayError("Tautan pembayaran dari gateway tidak valid. Pengalihan dibatalkan demi keamanan.");
+        setPayLoading(false);
         return;
       }
 
       window.location.href = data.paymentUrl;
     } catch {
-      setQrisError(
-        "Terjadi gangguan koneksi saat menghubungi server. Silakan coba lagi."
-      );
-      setQrisLoading(false);
+      setPayError("Terjadi gangguan koneksi saat menghubungi server. Silakan coba lagi.");
+      setPayLoading(false);
     }
   };
 
@@ -148,22 +175,18 @@ export default function VolunteerModal({
       email: formData.email,
       phone: formData.phone,
       city: formData.city || "Indonesia",
-      location: adoptedTree ? `Adopsi Pohon ${adoptedTree.name}` : formData.location,
-      role: adoptedTree ? "Adopter Pohon Endemik Nusantara" : formData.role,
+      location: formData.location,
+      role: formData.role,
       date: new Date().toLocaleDateString("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric",
       }),
-      type: adoptedTree ? "Adopsi Pohon" : "Relawan Lapangan",
+      type: "Relawan Lapangan",
       treeCount: formData.treeCount || 1,
-      treeSpecies: adoptedTree?.name || "Jelutung & Ulin",
     };
 
     setTicketData(result);
-    if (onVolunteerSuccess) {
-      onVolunteerSuccess();
-    }
   };
 
   const handleCopyTicket = () => {
@@ -193,21 +216,25 @@ export default function VolunteerModal({
         <div className="flex items-center justify-between p-5 border-b border-black dark:border-[#434039] bg-[#8cd08c] dark:bg-[#2c5e2d]">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-[10px] bg-[#f7f5ee] border border-black flex items-center justify-center text-black">
-              <TreePine className="w-4 h-4" />
+              {isDonation ? (
+                <HeartHandshake className="w-4 h-4" />
+              ) : (
+                <TreePine className="w-4 h-4" />
+              )}
             </div>
             <div>
               <h3 className="text-base font-bold leading-tight">
                 {ticketData
                   ? "Tiket Relawan Terkonfirmasi"
-                  : adoptedTree
-                  ? `Donasi Bibit: ${adoptedTree.name}`
+                  : isDonation
+                  ? "Donasi Bibit untuk Restorasi"
                   : "Formulir Pendaftaran Relawan Reboisasi"}
               </h3>
               <p className="font-serif text-xs opacity-90">
                 {ticketData
                   ? "ID Relawan resmi telah diterbitkan"
-                  : adoptedTree
-                  ? "Dukung penanaman bibit pohon endemik Nusantara"
+                  : isDonation
+                  ? "Pilih provinsi tujuan donasi Anda"
                   : "Pendaftaran relawan aksi reboisasi"}
               </p>
             </div>
@@ -222,315 +249,295 @@ export default function VolunteerModal({
           </button>
         </div>
 
-        {/* Body Container */}
+        {/* Body */}
         <div className="p-6 overflow-y-auto space-y-4">
-          {!ticketData ? (
-            <>
-              {adoptedTree && (
-                <div className="bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] p-3.5 rounded-[14px] flex items-center gap-3">
-                  <TreePine className="w-6 h-6 text-[#1b6523] dark:text-[#5cb55d] flex-shrink-0" />
-                  <div className="flex-1 text-xs">
-                    <span className="font-bold block">{adoptedTree.name}</span>
-                    <span className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">
-                      {adoptedTree.habitat} &bull; {adoptedTree.idealFor}
-                    </span>
-                  </div>
-                </div>
-              )}
+          {isDonation ? (
+            <form onSubmit={handleDonationSubmit} className="space-y-4">
+              {/* Provinsi tujuan donasi */}
+              <div className="space-y-1.5">
+                <label htmlFor="donasi-province" className="text-xs font-bold flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Provinsi Tujuan Donasi
+                </label>
+                <select
+                  id="donasi-province"
+                  value={province}
+                  disabled={payLoading || lokasiLoading}
+                  onChange={(e) => {
+                    setProvince(e.target.value);
+                    setPayError("");
+                  }}
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none disabled:opacity-50"
+                >
+                  <option value="AUTO">Prioritas Garda Hutan (otomatis)</option>
+                  {(lokasi?.provinces || []).map((p) => (
+                    <option key={p.name} value={p.name}>
+                      {p.name} (±{p.hotspotCount} titik panas)
+                    </option>
+                  ))}
+                </select>
+                <p className="font-serif text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
+                  {lokasiLoading
+                    ? "Memuat daftar provinsi prioritas..."
+                    : lokasi?.degraded
+                    ? "Daftar provinsi sedang tidak tersedia; donasi akan dicatat sebagai prioritas otomatis."
+                    : `Jumlah titik panas adalah perkiraan (${lokasi?.windowLabel || "24 jam terakhir"}).`}
+                </p>
+              </div>
 
-              {adoptedTree && (
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039]">
+              {/* Nominal bebas */}
+              <div className="space-y-1.5">
+                <label htmlFor="donasi-amount" className="text-xs font-bold block">
+                  Nominal Donasi (Rp)
+                </label>
+                <input
+                  id="donasi-amount"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  disabled={payLoading}
+                  value={digitsOnly}
+                  onChange={(e) => {
+                    setAmountInput(e.target.value);
+                    setPayError("");
+                  }}
+                  placeholder="Contoh: 50000"
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs font-mono tabular-nums focus:outline-none"
+                />
+                <p className="font-serif text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
+                  Minimal Rp {MIN_DONATION.toLocaleString("id-ID")} &bull; Maksimal Rp{" "}
+                  {MAX_DONATION.toLocaleString("id-ID")}
+                </p>
+              </div>
+
+              {/* Alokasi donasi */}
+              <fieldset className="space-y-1.5">
+                <legend className="text-xs font-bold mb-1">Alokasi Donasi</legend>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setPaymentMode("qris");
-                      setQrisError("");
-                    }}
-                    className={`py-2 px-3 rounded-[8px] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                      paymentMode === "qris"
-                        ? "bg-[#5cb55d] text-black border border-black"
-                        : "hover:bg-[#8dd1d3] hover:text-black"
+                    disabled={payLoading}
+                    onClick={() => setAllocation("bibit")}
+                    className={`py-2.5 px-3 rounded-[10px] border border-black dark:border-[#434039] text-xs font-bold transition-colors cursor-pointer ${
+                      allocation === "bibit"
+                        ? "bg-[#5cb55d] text-black"
+                        : "bg-[#ebe5de] dark:bg-[#141413] hover:bg-[#8dd1d3] hover:text-black"
                     }`}
                   >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>Bayar Otomatis</span>
+                    Bibit Restorasi
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setPaymentMode("manual");
-                      setQrisError("");
-                    }}
-                    className={`py-2 px-3 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                      paymentMode === "manual"
-                        ? "bg-[#f6ef73] text-black border border-black"
-                        : "hover:bg-[#8dd1d3] hover:text-black"
+                    disabled={payLoading}
+                    onClick={() => setAllocation("konsumsi")}
+                    className={`py-2.5 px-3 rounded-[10px] border border-black dark:border-[#434039] text-xs font-bold transition-colors cursor-pointer ${
+                      allocation === "konsumsi"
+                        ? "bg-[#5cb55d] text-black"
+                        : "bg-[#ebe5de] dark:bg-[#141413] hover:bg-[#8dd1d3] hover:text-black"
                     }`}
                   >
-                    Alur Manual (Cadangan)
+                    Konsumsi Relawan
                   </button>
+                </div>
+              </fieldset>
+
+              {/* Nama tampilan + anonim */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="donasi-display-name"
+                  className="text-xs font-bold flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Tampilan (Opsional)
+                  </span>
+                  <span className="text-[10px] font-mono text-[#4a4740] dark:text-[#c6c0b4]">
+                    {displayName.length}/40
+                  </span>
+                </label>
+                <input
+                  id="donasi-display-name"
+                  type="text"
+                  maxLength={40}
+                  disabled={payLoading || isAnonymous}
+                  placeholder={isAnonymous ? "Disembunyikan (Donasi anonim)" : "Contoh: Budi Santoso"}
+                  value={isAnonymous ? "" : displayName}
+                  onChange={(e) => setDisplayName(e.target.value.slice(0, 40))}
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none disabled:opacity-50"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={isAnonymous}
+                  disabled={payLoading}
+                  onChange={(e) => setIsAnonymous(e.target.checked)}
+                  className="w-4 h-4 accent-[#5cb55d]"
+                />
+                <span className="text-xs font-medium">Donasi anonim</span>
+              </label>
+
+              {payError && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] bg-[#ff2f22] text-white border border-black p-3 flex items-start gap-2.5 text-xs"
+                >
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{payError}</span>
                 </div>
               )}
 
-              {adoptedTree && paymentMode === "qris" ? (
-                <form onSubmit={handleQrisSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider block">
-                      Pilih Nominal Donasi Bibit
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {PRESET_AMOUNTS.map((amt) => {
-                        const selected = Number(amountInput) === amt;
-                        return (
-                          <button
-                            key={amt}
-                            type="button"
-                            disabled={qrisLoading}
-                            onClick={() => {
-                              setAmountInput(String(amt));
-                              setQrisError("");
-                            }}
-                            className={`py-2.5 px-2.5 rounded-[10px] border border-black dark:border-[#434039] text-xs font-mono font-bold transition-colors tabular-nums cursor-pointer ${
-                              selected
-                                ? "bg-[#5cb55d] text-black"
-                                : "bg-[#ebe5de] dark:bg-[#141413] hover:bg-[#8dd1d3] hover:text-black"
-                            }`}
-                          >
-                            Rp {amt.toLocaleString("id-ID")}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+              <p className="font-serif text-[11px] text-[#4a4740] dark:text-[#c6c0b4] border-t border-black/20 dark:border-[#434039] pt-3">
+                Lokasi bersifat prioritas; Garda Hutan menentukan titik tanam dan jenis bibit
+                sesuai kondisi lahan di provinsi tersebut.
+              </p>
 
-                  <div className="space-y-1.5">
-                    <label htmlFor="qris-custom-amount" className="text-xs font-bold block">
-                      Atau Nominal Bebas (Rp)
-                    </label>
-                    <input
-                      id="qris-custom-amount"
-                      type="number"
-                      min={MIN_DONATION}
-                      max={MAX_DONATION}
-                      step={1}
-                      required
-                      disabled={qrisLoading}
-                      value={amountInput}
-                      onChange={(e) => {
-                        setAmountInput(e.target.value);
-                        setQrisError("");
-                      }}
-                      placeholder="Contoh: 50000"
-                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs font-mono tabular-nums focus:outline-none"
-                    />
-                    <p className="font-serif text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
-                      Minimal Rp {MIN_DONATION.toLocaleString("id-ID")} &bull; Maksimal Rp{" "}
-                      {MAX_DONATION.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="qris-display-name"
-                      className="text-xs font-bold flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Tampilan (Opsional)
-                      </span>
-                      <span className="text-[10px] font-mono text-[#4a4740] dark:text-[#c6c0b4]">
-                        {displayName.length}/40
-                      </span>
-                    </label>
-                    <input
-                      id="qris-display-name"
-                      type="text"
-                      maxLength={40}
-                      disabled={qrisLoading || isAnonymous}
-                      placeholder={isAnonymous ? "Disembunyikan (Donasi anonim)" : "Contoh: Budi Santoso"}
-                      value={isAnonymous ? "" : displayName}
-                      onChange={(e) => setDisplayName(e.target.value.slice(0, 40))}
-                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none disabled:opacity-50"
-                    />
-                  </div>
-
-                  <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={isAnonymous}
-                      disabled={qrisLoading}
-                      onChange={(e) => setIsAnonymous(e.target.checked)}
-                      className="w-4 h-4 accent-[#5cb55d]"
-                    />
-                    <span className="text-xs font-medium">Donasi anonim</span>
-                  </label>
-
-                  {qrisError && (
-                    <div
-                      role="alert"
-                      className="rounded-[10px] bg-[#ff2f22] text-white border border-black p-3 flex items-start gap-2.5 text-xs"
-                    >
-                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                      <span>{qrisError}</span>
-                    </div>
-                  )}
-
-                  <div className="pt-1">
-                    <button
-                      type="submit"
-                      disabled={qrisLoading}
-                      className="wn-btn w-full text-xs uppercase disabled:opacity-50"
-                    >
-                      {qrisLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Menyiapkan Pembayaran...</span>
-                        </>
-                      ) : (
-                        <>
-                          <QrCode className="w-4 h-4" />
-                          <span>
-                            Bayar Otomatis
-                            {isAmountValid ? ` (Rp ${parsedAmount.toLocaleString("id-ID")})` : ""}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <form onSubmit={handleManualSubmit} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Lengkap
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: Budi Santoso"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Email Aktif
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="nama@email.com"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nomor WhatsApp
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="08123456789"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Kota Asal / Domisili
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: Palangka Raya, Pekanbaru, Jakarta, Surabaya"
-                      value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                    />
-                  </div>
-
-                  {!adoptedTree && (
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={payLoading}
+                  className="wn-btn w-full text-xs uppercase disabled:opacity-50"
+                >
+                  {payLoading ? (
                     <>
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold block">
-                          Pilihan Lokasi Aksi Restorasi:
-                        </label>
-                        <select
-                          value={formData.location}
-                          onChange={(e) =>
-                            setFormData({ ...formData, location: e.target.value })
-                          }
-                          className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                        >
-                          <option value="Restorasi Gambut Sebangau - Kalteng">
-                            Restorasi Gambut Sebangau (Palangka Raya, Kalteng)
-                          </option>
-                          <option value="Penyelamatan Koridor Bukit Tigapuluh - Jambi">
-                            Penyelamatan Koridor Satwa Bukit Tigapuluh (Jambi/Riau)
-                          </option>
-                          <option value="Sabuk Hijau Hutan Lindung Sungai Wain - Kaltim">
-                            Sabuk Hijau Hutan Lindung Sungai Wain (Balikpapan, Kaltim)
-                          </option>
-                          <option value="Benteng Sabuk Hijau Pesisir Merauke - Papua">
-                            Benteng Sabuk Hijau Pesisir Merauke (Papua Selatan)
-                          </option>
-                          <option value="Rehabilitasi Gambut Riau Hijau - Siak/Bengkalis">
-                            Rehabilitasi Gambut Riau Hijau (Siak, Riau)
-                          </option>
-                          <option value="Restorasi Sabuk Hutan Cycloop - Papua">
-                            Restorasi Hutan Pegunungan Cycloop (Jayapura, Papua)
-                          </option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-bold block">
-                          Peran yang Anda Minati:
-                        </label>
-                        <select
-                          value={formData.role}
-                          onChange={(e) =>
-                            setFormData({ ...formData, role: e.target.value })
-                          }
-                          className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
-                        >
-                          <option value="Relawan Lapangan (Aksi Tanam & Pembibitan)">
-                            Relawan Lapangan (Aksi Tanam &amp; Pembibitan)
-                          </option>
-                          <option value="Tim Medis & Logistik Lapangan">
-                            Tim Medis &amp; Logistik Lapangan
-                          </option>
-                          <option value="Tim Monitoring Drone & Pemetaan Satelit">
-                            Tim Monitoring Drone &amp; Pemetaan Satelit
-                          </option>
-                          <option value="Edukator & Dokumentasi Publikasi">
-                            Edukator &amp; Dokumentasi Publikasi
-                          </option>
-                        </select>
-                      </div>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Menyiapkan Pembayaran...</span>
+                    </>
+                  ) : (
+                    <>
+                      <QrCode className="w-4 h-4" />
+                      <span>
+                        Bayar Otomatis
+                        {isAmountValid ? ` (Rp ${parsedAmount.toLocaleString("id-ID")})` : ""}
+                      </span>
                     </>
                   )}
+                </button>
+              </div>
+            </form>
+          ) : !ticketData ? (
+            <form onSubmit={handleManualSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Lengkap
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Budi Santoso"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                />
+              </div>
 
-                  <div className="pt-2">
-                    <button type="submit" className="wn-btn w-full text-xs uppercase">
-                      <Sparkles className="w-4 h-4" />
-                      <span>
-                        {adoptedTree
-                          ? "Konfirmasi Adopsi & Cetak Sertifikat"
-                          : "Konfirmasi & Dapatkan Tiket Relawan"}
-                      </span>
-                    </button>
-                  </div>
-                </form>
-              )}
-            </>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Email Aktif
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="nama@email.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nomor WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="08123456789"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Kota Asal / Domisili
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Palangka Raya, Pekanbaru, Jakarta, Surabaya"
+                  value={formData.city}
+                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold block">
+                  Pilihan Lokasi Aksi Restorasi:
+                </label>
+                <select
+                  value={formData.location}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: e.target.value })
+                  }
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                >
+                  <option value="Restorasi Gambut Sebangau - Kalteng">
+                    Restorasi Gambut Sebangau (Palangka Raya, Kalteng)
+                  </option>
+                  <option value="Penyelamatan Koridor Bukit Tigapuluh - Jambi">
+                    Penyelamatan Koridor Satwa Bukit Tigapuluh (Jambi/Riau)
+                  </option>
+                  <option value="Sabuk Hijau Hutan Lindung Sungai Wain - Kaltim">
+                    Sabuk Hijau Hutan Lindung Sungai Wain (Balikpapan, Kaltim)
+                  </option>
+                  <option value="Benteng Sabuk Hijau Pesisir Merauke - Papua">
+                    Benteng Sabuk Hijau Pesisir Merauke (Papua Selatan)
+                  </option>
+                  <option value="Rehabilitasi Gambut Riau Hijau - Siak/Bengkalis">
+                    Rehabilitasi Gambut Riau Hijau (Siak, Riau)
+                  </option>
+                  <option value="Restorasi Sabuk Hutan Cycloop - Papua">
+                    Restorasi Hutan Pegunungan Cycloop (Jayapura, Papua)
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold block">
+                  Peran yang Anda Minati:
+                </label>
+                <select
+                  value={formData.role}
+                  onChange={(e) =>
+                    setFormData({ ...formData, role: e.target.value })
+                  }
+                  className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
+                >
+                  <option value="Relawan Lapangan (Aksi Tanam & Pembibitan)">
+                    Relawan Lapangan (Aksi Tanam &amp; Pembibitan)
+                  </option>
+                  <option value="Tim Medis & Logistik Lapangan">
+                    Tim Medis &amp; Logistik Lapangan
+                  </option>
+                  <option value="Tim Monitoring Drone & Pemetaan Satelit">
+                    Tim Monitoring Drone &amp; Pemetaan Satelit
+                  </option>
+                  <option value="Edukator & Dokumentasi Publikasi">
+                    Edukator &amp; Dokumentasi Publikasi
+                  </option>
+                </select>
+              </div>
+
+              <div className="pt-2">
+                <button type="submit" className="wn-btn w-full text-xs uppercase">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Konfirmasi &amp; Dapatkan Tiket Relawan</span>
+                </button>
+              </div>
+            </form>
           ) : (
             <div className="space-y-4">
               <div className="bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[16px] p-5 space-y-4">

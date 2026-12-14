@@ -1,20 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import {
-  Flame,
-  Sun,
-  Moon,
-  UserPlus,
-  ArrowUpRight,
-} from "lucide-react";
+import { Sun, Moon, ArrowUpRight, Flame } from "lucide-react";
 
-export default function Navbar({
-  onOpenReport,
-  onOpenVolunteer,
-  onOpenChat,
-  hotspotsCount = 0,
-}) {
+export default function Navbar({ onOpenReport, onOpenChat, hotspotsCount = 0 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDarkMode = useSyncExternalStore(
     (cb) => {
@@ -47,7 +36,7 @@ export default function Navbar({
     <header className="fixed top-0 left-0 right-0 z-50 bg-[#f7f5ee] dark:bg-[#181818] border-y border-black dark:border-[#434039] transition-colors duration-150">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Brand Wordmark (WasteNot style) */}
+          {/* Brand Wordmark */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -93,7 +82,7 @@ export default function Navbar({
             </button>
           </nav>
 
-          {/* Action Buttons & Theme */}
+          {/* Theme + Mobile Menu */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -107,29 +96,10 @@ export default function Navbar({
 
             <button
               type="button"
-              onClick={onOpenReport}
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[13px] border border-black dark:border-[#434039] bg-[#ff2f22] hover:bg-[#da5e50] text-white font-semibold text-xs uppercase tracking-[0.04em] transition-colors cursor-pointer"
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>Lapor Titik Api</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenVolunteer && onOpenVolunteer()}
-              className="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[13px] border border-black dark:border-[#434039] bg-[#5cb55d] hover:bg-[#8dd1d3] text-black font-semibold text-xs uppercase tracking-[0.04em] transition-colors cursor-pointer"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Gabung Relawan</span>
-            </button>
-
-            {/* WasteNot style two-dot mobile menu button */}
-            <button
-              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle Menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-11 h-11 rounded-[13px] border border-black dark:border-[#434039] bg-[#f7f5ee] dark:bg-[#141413] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="lg:hidden w-11 h-11 rounded-[13px] border border-black dark:border-[#434039] bg-[#f7f5ee] dark:bg-[#181818] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <span className="font-bold text-base leading-none text-black dark:text-[#f7f5ee]">&times;</span>
@@ -144,10 +114,24 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Mobile Drawer (WasteNot header__mobile style) */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-[#f7f5ee] dark:bg-[#181818] border-t border-black dark:border-[#434039]">
           <div className="divide-y divide-black dark:divide-[#434039]">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenReport && onOpenReport();
+              }}
+              className="w-full px-6 py-4 flex items-center justify-between text-2xl font-semibold text-white bg-[#ff2f22] text-left"
+            >
+              <span className="flex items-center gap-3">
+                <Flame className="w-5 h-5" />
+                Lapor Titik Api
+              </span>
+              <ArrowUpRight className="w-5 h-5" />
+            </button>
             <button
               type="button"
               onClick={() => scrollTo("telemetry-section")}
@@ -177,7 +161,7 @@ export default function Navbar({
               onClick={() => scrollTo("volunteer-section")}
               className="w-full px-6 py-4 flex items-center justify-between text-2xl font-semibold text-[#1b6523] dark:text-[#5cb55d] hover:bg-[#efeadd] dark:hover:bg-[#222220] transition-colors text-left"
             >
-              <span>Wilayah &amp; Relawan</span>
+              <span>Relawan &amp; Donasi</span>
               <ArrowUpRight className="w-5 h-5 text-black dark:text-[#f7f5ee]" />
             </button>
             <button
@@ -190,28 +174,6 @@ export default function Navbar({
             >
               <span>Tanya GardaBot AI</span>
               <ArrowUpRight className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="p-4 grid grid-cols-2 gap-3 border-t border-black dark:border-[#434039] bg-[#ebe5de] dark:bg-[#141413]">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenReport && onOpenReport();
-              }}
-              className="min-h-[44px] rounded-[13px] border border-black bg-[#ff2f22] text-white font-semibold text-xs uppercase tracking-wider"
-            >
-              Lapor Titik Api
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenVolunteer && onOpenVolunteer();
-              }}
-              className="min-h-[44px] rounded-[13px] border border-black bg-[#5cb55d] text-black font-semibold text-xs uppercase tracking-wider"
-            >
-              Gabung Relawan
             </button>
           </div>
         </div>
