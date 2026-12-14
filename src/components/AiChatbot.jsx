@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Bot,
   X,
   Send,
-  Sparkles,
   Key,
   RotateCcw,
   Minimize2,
@@ -35,7 +35,7 @@ const QUICK_PROMPTS = [
   { label: "Cara daftar relawan", prompt: "Bagaimana cara mendaftar jadi relawan reboisasi di platform ini?" },
 ];
 
-export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount = 569 }) {
+export default function AiChatbot({ isOpen, onToggle, onClose }) {
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -106,65 +106,19 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
     setMessages(INITIAL_MESSAGES);
   };
 
-  const formatMarkdown = (text) => {
-    if (!text) return "";
-    return text.split("\n").map((line, idx) => {
-      if (line.startsWith("### ")) {
-        return (
-          <h4 key={idx} className="font-bold text-white text-xs mt-2 mb-1">
-            {line.replace("### ", "")}
-          </h4>
-        );
-      }
-      if (line.startsWith("## ")) {
-        return (
-          <h3 key={idx} className="font-extrabold text-emerald-300 text-sm mt-2 mb-1">
-            {line.replace("## ", "")}
-          </h3>
-        );
-      }
-      if (line.startsWith("* ") || line.startsWith("- ")) {
-        const content = line.substring(2);
-        return (
-          <div key={idx} className="flex items-start gap-1.5 text-xs text-zinc-300 ml-1 py-0.5">
-            <span className="text-emerald-400 font-bold">&bull;</span>
-            <span>{renderBoldAndItalic(content)}</span>
-          </div>
-        );
-      }
-      const matchNum = line.match(/^(\d+)\.\s(.*)/);
-      if (matchNum) {
-        return (
-          <div key={idx} className="flex items-start gap-1.5 text-xs text-zinc-300 ml-1 py-0.5">
-            <span className="text-emerald-400 font-bold">{matchNum[1]}.</span>
-            <span>{renderBoldAndItalic(matchNum[2])}</span>
-          </div>
-        );
-      }
-      if (line.trim() === "") {
-        return <div key={idx} className="h-1" />;
-      }
-      return (
-        <p key={idx} className="text-xs text-zinc-300 leading-relaxed py-0.5">
-          {renderBoldAndItalic(line)}
-        </p>
-      );
-    });
-  };
-
   const renderBoldAndItalic = (text) => {
     const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
     return parts.map((part, i) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong key={i} className="text-white font-bold">
+          <strong key={i} className="font-bold">
             {part.slice(2, -2)}
           </strong>
         );
       }
       if (part.startsWith("*") && part.endsWith("*")) {
         return (
-          <em key={i} className="text-emerald-300 not-italic">
+          <em key={i} className="italic text-[#1b6523] dark:text-[#8cd08c]">
             {part.slice(1, -1)}
           </em>
         );
@@ -173,42 +127,93 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
     });
   };
 
+  const formatMarkdown = (text) => {
+    if (!text) return "";
+    return text.split("\n").map((line, idx) => {
+      if (line.startsWith("### ")) {
+        return (
+          <h4 key={idx} className="font-bold text-xs mt-2 mb-1">
+            {line.replace("### ", "")}
+          </h4>
+        );
+      }
+      if (line.startsWith("## ")) {
+        return (
+          <h3 key={idx} className="font-bold text-[#1b6523] dark:text-[#5cb55d] text-sm mt-2 mb-1">
+            {line.replace("## ", "")}
+          </h3>
+        );
+      }
+      if (line.startsWith("* ") || line.startsWith("- ")) {
+        const content = line.substring(2);
+        return (
+          <div key={idx} className="flex items-start gap-1.5 text-xs ml-1 py-0.5">
+            <span className="text-[#1b6523] dark:text-[#5cb55d] font-bold">&bull;</span>
+            <span>{renderBoldAndItalic(content)}</span>
+          </div>
+        );
+      }
+      const matchNum = line.match(/^(\d+)\.\s(.*)/);
+      if (matchNum) {
+        return (
+          <div key={idx} className="flex items-start gap-1.5 text-xs ml-1 py-0.5">
+            <span className="text-[#1b6523] dark:text-[#5cb55d] font-bold">{matchNum[1]}.</span>
+            <span>{renderBoldAndItalic(matchNum[2])}</span>
+          </div>
+        );
+      }
+      if (line.trim() === "") {
+        return <div key={idx} className="h-1" />;
+      }
+      return (
+        <p key={idx} className="text-xs leading-relaxed py-0.5">
+          {renderBoldAndItalic(line)}
+        </p>
+      );
+    });
+  };
+
   return (
     <>
       {/* FLOATING CHAT BUTTON */}
       {!isOpen && (
         <button
+          type="button"
           onClick={onToggle}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-full shadow-xl border border-emerald-400/40 hover:scale-105 transition-all text-xs"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#5cb55d] hover:bg-[#8dd1d3] text-black font-bold px-5 min-h-[48px] rounded-full border border-black shadow-lg transition-colors text-xs uppercase tracking-[0.04em] cursor-pointer"
           aria-label="Tanya GardaBot AI"
         >
           <div className="relative">
-            <Bot className="w-5 h-5 text-white" />
-            <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping" />
-            <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+            <Bot className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#ff2f22] border border-black rounded-full" />
           </div>
           <span>Tanya GardaBot AI</span>
         </button>
       )}
 
       {/* CHAT WINDOW */}
-      {isOpen && (
-        <div
-          className={`fixed bottom-4 right-4 z-[550] bg-[#0c1117] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 backdrop-blur-xl ${
-            isExpanded
-              ? "w-[94vw] sm:w-[620px] h-[80vh]"
-              : "w-[94vw] sm:w-[440px] h-[540px]"
-          }`}
-        >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className={`fixed bottom-4 right-4 z-[550] bg-[#f7f5ee] dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[20px] shadow-2xl overflow-hidden flex flex-col text-black dark:text-[#f7f5ee] ${
+              isExpanded
+                ? "w-[94vw] sm:w-[620px] h-[80vh]"
+                : "w-[94vw] sm:w-[440px] h-[540px]"
+            }`}
+          >
           {/* Header */}
-          <div className="p-3.5 bg-zinc-900/90 border-b border-zinc-800 flex items-center justify-between text-xs">
+          <div className="p-3.5 bg-[#8cd08c] dark:bg-[#2c5e2d] border-b border-black dark:border-[#434039] flex items-center justify-between text-xs text-black dark:text-[#f7f5ee]">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md">
+              <div className="w-8 h-8 rounded-[10px] border border-black bg-[#f7f5ee] text-black flex items-center justify-center">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-xs">GardaBot AI</h3>
-                <p className="text-[10px] text-zinc-400">
+                <h3 className="font-bold text-sm leading-tight">GardaBot AI</h3>
+                <p className="font-serif text-[11px] opacity-85">
                   Update Hutan &amp; Restorasi Indonesia
                 </p>
               </div>
@@ -216,47 +221,56 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
 
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={() => setShowKeyInput(!showKeyInput)}
                 title="Atur Kunci API Gemini (Opsional)"
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                aria-label="Atur Kunci API Gemini"
+                className="p-2 rounded-lg hover:bg-black/10 transition-colors cursor-pointer"
               >
                 <Key className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={handleResetChat}
                 title="Mulai Ulang Percakapan"
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                aria-label="Mulai Ulang Percakapan"
+                className="p-2 rounded-lg hover:bg-black/10 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="hidden sm:block p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                aria-label={isExpanded ? "Perkecil jendela" : "Perbesar jendela"}
+                className="hidden sm:block p-2 rounded-lg hover:bg-black/10 transition-colors cursor-pointer"
               >
                 {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800"
+                aria-label="Tutup GardaBot AI"
+                className="p-2 rounded-lg hover:bg-black/10 transition-colors cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
           {/* Optional Gemini API Key */}
           {showKeyInput && (
-            <div className="bg-zinc-900 border-b border-zinc-800 p-2.5 flex items-center gap-2 text-xs">
+            <div className="bg-[#ebe5de] dark:bg-[#141413] border-b border-black dark:border-[#434039] p-2.5 flex items-center gap-2 text-xs">
               <input
                 type="password"
                 placeholder="Google Gemini API Key (Opsional)"
                 value={customApiKey}
                 onChange={(e) => setCustomApiKey(e.target.value)}
-                className="bg-[#070a0e] border border-zinc-700 rounded-lg px-2.5 py-1 text-xs text-zinc-200 flex-1 focus:outline-none focus:border-emerald-500"
+                className="bg-[#f7f5ee] dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[8px] px-2.5 py-1.5 text-xs flex-1 focus:outline-none"
               />
               <button
+                type="button"
                 onClick={() => setShowKeyInput(false)}
-                className="text-xs bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg"
+                className="text-xs bg-[#5cb55d] border border-black text-black font-bold px-3 py-1.5 rounded-[8px] cursor-pointer"
               >
                 Simpan
               </button>
@@ -264,17 +278,17 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
           )}
 
           {/* Messages Thread */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#070a0e]/60">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#ebe5de]/50 dark:bg-[#141413]">
             {messages.map((m, i) => (
               <div
                 key={i}
                 className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl p-3.5 ${
+                  className={`max-w-[85%] rounded-[14px] border border-black dark:border-[#434039] p-3.5 ${
                     m.role === "user"
-                      ? "bg-emerald-600 text-white rounded-br-none text-xs leading-relaxed shadow-md"
-                      : "bg-zinc-900/90 border border-zinc-800 text-zinc-200 text-xs rounded-bl-none shadow-md"
+                      ? "bg-[#5cb55d] text-black rounded-br-none text-xs leading-relaxed font-medium"
+                      : "bg-[#f7f5ee] dark:bg-[#181818] text-black dark:text-[#f7f5ee] rounded-bl-none text-xs"
                   }`}
                 >
                   {m.role === "assistant" ? formatMarkdown(m.content) : m.content}
@@ -284,9 +298,9 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
 
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl rounded-bl-none p-3 flex items-center gap-2 text-xs text-zinc-400">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Sedang merangkum data hutan &amp; pemulihan...</span>
+                <div className="bg-[#f7f5ee] dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[14px] rounded-bl-none p-3 flex items-center gap-2 text-xs">
+                  <span className="w-2 h-2 rounded-full bg-[#5cb55d] animate-pulse" />
+                  <span className="font-serif italic">Sedang merangkum data hutan &amp; pemulihan...</span>
                 </div>
               </div>
             )}
@@ -294,12 +308,13 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
           </div>
 
           {/* Quick Prompts */}
-          <div className="px-3 py-2 bg-zinc-900/80 border-t border-zinc-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="px-3 py-2 bg-[#f7f5ee] dark:bg-[#181818] border-t border-black dark:border-[#434039] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {QUICK_PROMPTS.map((qp, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => handleSendMessage(qp.prompt)}
-                className="text-[11px] whitespace-nowrap bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-zinc-300 hover:text-white px-2.5 py-1 rounded-full transition-colors flex-shrink-0"
+                className="text-[11px] whitespace-nowrap bg-[#ebe5de] dark:bg-[#141413] hover:bg-[#f6ef73] hover:text-black border border-black dark:border-[#434039] px-3 py-1.5 rounded-full font-medium transition-colors flex-shrink-0 cursor-pointer"
               >
                 {qp.label}
               </button>
@@ -307,7 +322,7 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
           </div>
 
           {/* Input Bar */}
-          <div className="p-3 bg-zinc-900/90 border-t border-zinc-800 flex items-center gap-2">
+          <div className="p-3 bg-[#f7f5ee] dark:bg-[#181818] border-t border-black dark:border-[#434039] flex items-center gap-2">
             <input
               type="text"
               placeholder="Ketik pertanyaan seputar kebakaran atau restorasi..."
@@ -319,18 +334,21 @@ export default function AiChatbot({ isOpen, onToggle, onClose, liveHotspotsCount
                   handleSendMessage();
                 }
               }}
-              className="flex-1 bg-[#070a0e] border border-zinc-700 rounded-xl px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
+              className="flex-1 bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs placeholder-[#4a4740] dark:placeholder-[#c6c0b4] focus:outline-none"
             />
             <button
+              type="button"
               onClick={() => handleSendMessage()}
               disabled={loading || !input.trim()}
-              className="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-zinc-950 font-bold transition-colors"
+              aria-label="Kirim pesan"
+              className="min-w-[44px] min-h-[44px] rounded-[10px] border border-black bg-[#5cb55d] hover:bg-[#8dd1d3] disabled:opacity-40 text-black font-bold flex items-center justify-center transition-colors cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

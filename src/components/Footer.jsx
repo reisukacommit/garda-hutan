@@ -1,92 +1,142 @@
 "use client";
 
-import { TreePine, Phone } from "lucide-react";
+import { Phone, ArrowUp } from "lucide-react";
 
-export default function Footer() {
+export default function Footer({ onOpenReport, onOpenVolunteer }) {
+  const scrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
-    <footer className="bg-slate-100 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-900 pt-12 pb-8 text-slate-600 dark:text-zinc-400 text-xs transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Col 1: Brand & Mission */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-md">
-                <TreePine className="w-4 h-4" />
-              </div>
-              <span className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-                GARDA HUTAN
-              </span>
+    <footer className="bg-[#f7f5ee] dark:bg-[#181818] border-t border-black dark:border-[#434039] text-black dark:text-[#f7f5ee] transition-colors">
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* LEFT COLUMN */}
+        <div className="lg:col-span-7 flex flex-col justify-between">
+          <div className="p-6 sm:p-10 border-b border-black dark:border-[#434039] flex flex-wrap items-center justify-between gap-4">
+            <div className="font-sans font-extrabold text-3xl sm:text-5xl tracking-[-0.045em] uppercase text-[#1b6523] dark:text-[#5cb55d] leading-none">
+              GARDA HUTAN
             </div>
-            <p className="text-slate-600 dark:text-zinc-400 text-xs leading-relaxed">
-              Platform pemantauan kondisi hutan, titik api, cuaca &amp; kualitas udara real-time, serta mobilisasi relawan reboisasi Indonesia.
-            </p>
-            <div className="pt-1 flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Terhubung API Publik Real-Time</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-black dark:border-[#434039] bg-[#8cd08c] dark:bg-[#2c5e2d] text-black dark:text-[#f7f5ee] text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-black dark:bg-[#5cb55d] animate-pulse" />
+              <span>API Publik Real-Time</span>
             </div>
           </div>
 
-          {/* Col 2: Sumber Data & Satelit */}
-          <div className="space-y-3">
-            <h4 className="text-slate-900 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider">
-              Sumber Data Real-Time
-            </h4>
-            <ul className="space-y-2 text-slate-600 dark:text-zinc-400">
-              <li>&bull; NASA FIRMS (VIIRS NOAA-20 &amp; NOAA-21)</li>
-              <li>&bull; Open-Meteo Weather Forecast API</li>
-              <li>&bull; Open-Meteo Air Quality (PM2.5, PM10, US-AQI)</li>
-              <li>&bull; Esri World Imagery &amp; Leaflet</li>
-              <li>&bull; Wikimedia Commons (Dokumentasi Kejadian)</li>
-            </ul>
-          </div>
-
-          {/* Col 3: Posko & Hotline Darurat */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 text-red-600 dark:text-red-400">
-              <Phone className="w-3.5 h-3.5" /> Hotline Tanggap Darurat
-            </h4>
-            <div className="space-y-2 text-xs">
-              <div className="bg-white dark:bg-zinc-900/80 p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 space-y-0.5">
-                <span className="text-slate-500 dark:text-zinc-500 block text-[10px]">Manggala Agni KLHK:</span>
-                <span className="font-bold text-slate-900 dark:text-zinc-200">0811-9659-111 / (021) 573-0144</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 flex-1">
+            <div className="p-6 sm:p-8 border-b sm:border-b-0 sm:border-r border-black dark:border-[#434039] flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#4a4740] dark:text-[#c6c0b4] block">
+                  GH V1.0 &bull; DATA TERBUKA
+                </span>
+                <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4]">
+                  NASA FIRMS VIIRS &bull; Open-Meteo &bull; Esri World Imagery
+                </p>
               </div>
-              <div className="bg-white dark:bg-zinc-900/80 p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 space-y-0.5">
-                <span className="text-slate-500 dark:text-zinc-500 block text-[10px]">Pusdalops BNPB:</span>
-                <span className="font-bold text-slate-900 dark:text-zinc-200">117 / (021) 29827793</span>
-              </div>
-              <div className="bg-white dark:bg-zinc-900/80 p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 space-y-0.5">
-                <span className="text-slate-500 dark:text-zinc-500 block text-[10px]">Pemadam Kebakaran RI:</span>
-                <span className="font-bold text-red-600 dark:text-red-400">113</span>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => onOpenVolunteer && onOpenVolunteer()}
+                  className="wn-btn text-xs uppercase"
+                >
+                  Daftar Relawan
+                </button>
               </div>
             </div>
-          </div>
 
-          {/* Col 4: Transparansi Data */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              Transparansi Data
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Seluruh metrik titik panas, cuaca, dan kualitas udara pada dashboard diambil langsung dari API publik tanpa angka simulasi.
-            </p>
-            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 p-3 rounded-2xl space-y-1">
-              <span className="text-emerald-800 dark:text-emerald-300 font-bold block text-[11px]">
-                Pendaftaran Relawan Terbuka
-              </span>
-              <span className="text-slate-600 dark:text-zinc-400 text-[10px] block">
-                Prioritas wilayah ditentukan otomatis dari deteksi titik panas tertinggi.
-              </span>
+            <div className="p-6 sm:p-8 flex flex-col justify-between gap-5">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-base sm:text-lg font-semibold">
+                <button
+                  type="button"
+                  onClick={() => scrollTo("telemetry-section")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Telemetri
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("map-section")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Peta Api
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("comparison-section")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Komparasi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("volunteer-section")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Prioritas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("adopsi-section")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Bibit Pohon
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("leaderboard-donasi")}
+                  className="text-left hover:text-[#1b6523] dark:hover:text-[#5cb55d] transition-colors cursor-pointer"
+                >
+                  Donasi
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-black/20 dark:border-[#434039] flex items-center justify-between text-xs text-[#4a4740] dark:text-[#c6c0b4]">
+                <span>&copy; 2026 Garda Hutan</span>
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="inline-flex items-center gap-1 font-semibold text-black dark:text-[#f7f5ee] hover:text-[#1b6523] dark:hover:text-[#5cb55d] cursor-pointer"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  <span>Ke Atas</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-200 dark:border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 dark:text-zinc-500 text-[11px]">
-          <div>
-            &copy; 2026 <strong className="text-slate-700 dark:text-zinc-300">Garda Hutan Indonesia</strong> &mdash; Inisiatif Pemantauan &amp; Restorasi Terbuka.
+        {/* RIGHT COLUMN */}
+        <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-black dark:border-[#434039] p-6 sm:p-8 pb-0 flex flex-col justify-between bg-[#ebe5de]/50 dark:bg-[#141413]">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.06em] text-[#b31b12] dark:text-[#ff6b61]">
+              <Phone className="w-4 h-4" />
+              <span>Hotline Darurat</span>
+            </div>
+
+            <div className="border border-black dark:border-[#434039] rounded-[16px] bg-[#f7f5ee] dark:bg-[#181818] divide-y divide-black dark:divide-[#434039] overflow-hidden">
+              <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <span className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">Manggala Agni KLHK</span>
+                <span className="font-mono font-bold tabular-nums">0811-9659-111</span>
+              </div>
+              <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <span className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">Pusdalops BNPB</span>
+                <span className="font-mono font-bold tabular-nums">117 / (021) 29827793</span>
+              </div>
+              <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <span className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">Pemadam Kebakaran</span>
+                <span className="font-mono font-bold text-[#b31b12] dark:text-[#ff6b61] tabular-nums">113</span>
+              </div>
+            </div>
           </div>
-          <div className="text-slate-500 dark:text-zinc-400">
-            Didedikasikan untuk kelestarian hutan hujan tropis Nusantara.
+
+          <div className="pt-6 flex justify-end">
+            <button
+              type="button"
+              onClick={() => onOpenReport && onOpenReport()}
+              className="px-7 py-3.5 rounded-t-[20px] rounded-b-none border border-b-0 border-black dark:border-[#434039] bg-[#f3d8ec] dark:bg-[#5b3b52] hover:bg-[#5cb55d] dark:hover:bg-[#5cb55d] hover:text-black text-black dark:text-[#f7f5ee] font-semibold uppercase tracking-[0.05em] text-sm transition-colors cursor-pointer min-h-[48px]"
+            >
+              Kirim Laporan Darurat
+            </button>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import {
   X,
   TreePine,
@@ -42,7 +43,7 @@ export default function VolunteerModal({
   adoptedTree = null,
   onVolunteerSuccess,
 }) {
-  const [paymentMode, setPaymentMode] = useState("qris"); // "qris" | "manual"
+  const [paymentMode, setPaymentMode] = useState("qris");
   const [amountInput, setAmountInput] = useState("50000");
   const [displayName, setDisplayName] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -168,7 +169,7 @@ export default function VolunteerModal({
   const handleCopyTicket = () => {
     if (ticketData) {
       navigator.clipboard.writeText(
-        `🌿 E-TIKET RELAWAN GARDA HUTAN\nID: ${ticketData.id}\nNama: ${ticketData.name}\nAksi: ${ticketData.location}\nPeran: ${ticketData.role}\nTanggal: ${ticketData.date}`
+        `E-TIKET RELAWAN GARDA HUTAN\nID: ${ticketData.id}\nNama: ${ticketData.name}\nAksi: ${ticketData.location}\nPeran: ${ticketData.role}\nTanggal: ${ticketData.date}`
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -176,23 +177,33 @@ export default function VolunteerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[600] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg bg-zinc-950 border border-emerald-500/30 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-[600] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-full max-w-lg bg-[#f7f5ee] dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[20px] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-black dark:text-[#f7f5ee]"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-zinc-800 bg-zinc-900/60">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-              <TreePine className="w-4 h-4 fill-emerald-400" />
+        <div className="flex items-center justify-between p-5 border-b border-black dark:border-[#434039] bg-[#8cd08c] dark:bg-[#2c5e2d]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-[10px] bg-[#f7f5ee] border border-black flex items-center justify-center text-black">
+              <TreePine className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white">
+              <h3 className="text-base font-bold leading-tight">
                 {ticketData
-                  ? "Tiket Relawan Terkonfirmasi 🎉"
+                  ? "Tiket Relawan Terkonfirmasi"
                   : adoptedTree
                   ? `Donasi Bibit: ${adoptedTree.name}`
                   : "Formulir Pendaftaran Relawan Reboisasi"}
               </h3>
-              <p className="text-[11px] text-zinc-400">
+              <p className="font-serif text-xs opacity-90">
                 {ticketData
                   ? "ID Relawan resmi telah diterbitkan"
                   : adoptedTree
@@ -202,8 +213,9 @@ export default function VolunteerModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-2 rounded-[10px] hover:bg-black/10 transition-colors cursor-pointer"
             aria-label="Tutup modal"
           >
             <X className="w-5 h-5" />
@@ -215,32 +227,29 @@ export default function VolunteerModal({
           {!ticketData ? (
             <>
               {adoptedTree && (
-                <div className="bg-emerald-950/40 border border-emerald-800/60 p-3.5 rounded-2xl flex items-center gap-3">
-                  <span className="text-3xl">{adoptedTree.icon}</span>
+                <div className="bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] p-3.5 rounded-[14px] flex items-center gap-3">
+                  <TreePine className="w-6 h-6 text-[#1b6523] dark:text-[#5cb55d] flex-shrink-0" />
                   <div className="flex-1 text-xs">
-                    <span className="font-bold text-emerald-300 block">
-                      {adoptedTree.name}
-                    </span>
-                    <span className="text-zinc-400">
+                    <span className="font-bold block">{adoptedTree.name}</span>
+                    <span className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">
                       {adoptedTree.habitat} &bull; {adoptedTree.idealFor}
                     </span>
                   </div>
                 </div>
               )}
 
-              {/* Mode Selector untuk Donasi Bibit */}
               {adoptedTree && (
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039]">
                   <button
                     type="button"
                     onClick={() => {
                       setPaymentMode("qris");
                       setQrisError("");
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-[8px] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                       paymentMode === "qris"
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[#5cb55d] text-black border border-black"
+                        : "hover:bg-[#8dd1d3] hover:text-black"
                     }`}
                   >
                     <QrCode className="w-3.5 h-3.5" />
@@ -252,10 +261,10 @@ export default function VolunteerModal({
                       setPaymentMode("manual");
                       setQrisError("");
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`py-2 px-3 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
                       paymentMode === "manual"
-                        ? "bg-zinc-800 text-white border border-zinc-700"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[#f6ef73] text-black border border-black"
+                        : "hover:bg-[#8dd1d3] hover:text-black"
                     }`}
                   >
                     Alur Manual (Cadangan)
@@ -264,10 +273,9 @@ export default function VolunteerModal({
               )}
 
               {adoptedTree && paymentMode === "qris" ? (
-                /* FORM BAYAR QRIS OTOMATIS (DOKU CHECKOUT) */
                 <form onSubmit={handleQrisSubmit} className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-zinc-300 block">
+                    <label className="text-xs font-bold uppercase tracking-wider block">
                       Pilih Nominal Donasi Bibit
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -282,10 +290,10 @@ export default function VolunteerModal({
                               setAmountInput(String(amt));
                               setQrisError("");
                             }}
-                            className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition-colors tabular-nums ${
+                            className={`py-2.5 px-2.5 rounded-[10px] border border-black dark:border-[#434039] text-xs font-mono font-bold transition-colors tabular-nums cursor-pointer ${
                               selected
-                                ? "bg-emerald-600/20 border-emerald-500 text-emerald-300"
-                                : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                                ? "bg-[#5cb55d] text-black"
+                                : "bg-[#ebe5de] dark:bg-[#141413] hover:bg-[#8dd1d3] hover:text-black"
                             }`}
                           >
                             Rp {amt.toLocaleString("id-ID")}
@@ -296,10 +304,7 @@ export default function VolunteerModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label
-                      htmlFor="qris-custom-amount"
-                      className="text-xs font-semibold text-zinc-300 block"
-                    >
+                    <label htmlFor="qris-custom-amount" className="text-xs font-bold block">
                       Atau Nominal Bebas (Rp)
                     </label>
                     <input
@@ -316,9 +321,9 @@ export default function VolunteerModal({
                         setQrisError("");
                       }}
                       placeholder="Contoh: 50000"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors tabular-nums"
+                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs font-mono tabular-nums focus:outline-none"
                     />
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="font-serif text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
                       Minimal Rp {MIN_DONATION.toLocaleString("id-ID")} &bull; Maksimal Rp{" "}
                       {MAX_DONATION.toLocaleString("id-ID")}
                     </p>
@@ -327,12 +332,12 @@ export default function VolunteerModal({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="qris-display-name"
-                      className="text-xs font-semibold text-zinc-300 flex items-center justify-between"
+                      className="text-xs font-bold flex items-center justify-between"
                     >
                       <span className="flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-emerald-400" /> Nama Tampilan (Opsional)
+                        <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Tampilan (Opsional)
                       </span>
-                      <span className="text-[10px] text-zinc-500 font-normal">
+                      <span className="text-[10px] font-mono text-[#4a4740] dark:text-[#c6c0b4]">
                         {displayName.length}/40
                       </span>
                     </label>
@@ -344,7 +349,7 @@ export default function VolunteerModal({
                       placeholder={isAnonymous ? "Disembunyikan (Donasi anonim)" : "Contoh: Budi Santoso"}
                       value={isAnonymous ? "" : displayName}
                       onChange={(e) => setDisplayName(e.target.value.slice(0, 40))}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors disabled:opacity-50"
+                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none disabled:opacity-50"
                     />
                   </div>
 
@@ -354,17 +359,17 @@ export default function VolunteerModal({
                       checked={isAnonymous}
                       disabled={qrisLoading}
                       onChange={(e) => setIsAnonymous(e.target.checked)}
-                      className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-emerald-600 focus:ring-emerald-500"
+                      className="w-4 h-4 accent-[#5cb55d]"
                     />
-                    <span className="text-xs text-zinc-300">Donasi anonim</span>
+                    <span className="text-xs font-medium">Donasi anonim</span>
                   </label>
 
                   {qrisError && (
                     <div
                       role="alert"
-                      className="rounded-xl bg-red-950/50 border border-red-800/70 p-3 flex items-start gap-2.5 text-xs text-red-200"
+                      className="rounded-[10px] bg-[#ff2f22] text-white border border-black p-3 flex items-start gap-2.5 text-xs"
                     >
-                      <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                       <span>{qrisError}</span>
                     </div>
                   )}
@@ -373,7 +378,7 @@ export default function VolunteerModal({
                     <button
                       type="submit"
                       disabled={qrisLoading}
-                      className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 disabled:cursor-not-allowed text-white font-bold text-sm transition-all flex items-center justify-center gap-2"
+                      className="wn-btn w-full text-xs uppercase disabled:opacity-50"
                     >
                       {qrisLoading ? (
                         <>
@@ -393,12 +398,10 @@ export default function VolunteerModal({
                   </div>
                 </form>
               ) : (
-                /* ALUR LAMA / MANUAL / PENDAFTARAN RELAWAN */
                 <form onSubmit={handleManualSubmit} className="space-y-4">
-                  {/* Nama Lengkap */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-emerald-400" /> Nama Lengkap
+                    <label className="text-xs font-bold flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nama Lengkap
                     </label>
                     <input
                       type="text"
@@ -406,15 +409,14 @@ export default function VolunteerModal({
                       placeholder="Contoh: Budi Santoso"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                     />
                   </div>
 
-                  {/* Email & Phone */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-emerald-400" /> Email Aktif
+                      <label className="text-xs font-bold flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Email Aktif
                       </label>
                       <input
                         type="email"
@@ -422,12 +424,12 @@ export default function VolunteerModal({
                         placeholder="nama@email.com"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                        className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-emerald-400" /> Nomor WhatsApp
+                      <label className="text-xs font-bold flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Nomor WhatsApp
                       </label>
                       <input
                         type="tel"
@@ -435,15 +437,14 @@ export default function VolunteerModal({
                         placeholder="08123456789"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                        className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  {/* Kota Domisili */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-400" /> Kota Asal / Domisili
+                    <label className="text-xs font-bold flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#1b6523] dark:text-[#5cb55d]" /> Kota Asal / Domisili
                     </label>
                     <input
                       type="text"
@@ -451,15 +452,14 @@ export default function VolunteerModal({
                       placeholder="Contoh: Palangka Raya, Pekanbaru, Jakarta, Surabaya"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                      className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                     />
                   </div>
 
-                  {/* Pilihan Lokasi Aksi (jika relawan) */}
                   {!adoptedTree && (
                     <>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-zinc-300">
+                        <label className="text-xs font-bold block">
                           Pilihan Lokasi Aksi Restorasi:
                         </label>
                         <select
@@ -467,7 +467,7 @@ export default function VolunteerModal({
                           onChange={(e) =>
                             setFormData({ ...formData, location: e.target.value })
                           }
-                          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"
+                          className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                         >
                           <option value="Restorasi Gambut Sebangau - Kalteng">
                             Restorasi Gambut Sebangau (Palangka Raya, Kalteng)
@@ -490,9 +490,8 @@ export default function VolunteerModal({
                         </select>
                       </div>
 
-                      {/* Pilihan Peran */}
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-zinc-300">
+                        <label className="text-xs font-bold block">
                           Peran yang Anda Minati:
                         </label>
                         <select
@@ -500,31 +499,27 @@ export default function VolunteerModal({
                           onChange={(e) =>
                             setFormData({ ...formData, role: e.target.value })
                           }
-                          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"
+                          className="w-full bg-white dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[10px] px-3.5 py-2.5 text-xs focus:outline-none"
                         >
                           <option value="Relawan Lapangan (Aksi Tanam & Pembibitan)">
-                            🌱 Relawan Lapangan (Aksi Tanam &amp; Pembibitan)
+                            Relawan Lapangan (Aksi Tanam &amp; Pembibitan)
                           </option>
                           <option value="Tim Medis & Logistik Lapangan">
-                            🚑 Tim Medis &amp; Logistik Lapangan
+                            Tim Medis &amp; Logistik Lapangan
                           </option>
                           <option value="Tim Monitoring Drone & Pemetaan Satelit">
-                            🚁 Tim Monitoring Drone &amp; Pemetaan Satelit
+                            Tim Monitoring Drone &amp; Pemetaan Satelit
                           </option>
                           <option value="Edukator & Dokumentasi Publikasi">
-                            📸 Edukator &amp; Dokumentasi Publikasi
+                            Edukator &amp; Dokumentasi Publikasi
                           </option>
                         </select>
                       </div>
                     </>
                   )}
 
-                  {/* Submit CTA */}
                   <div className="pt-2">
-                    <button
-                      type="submit"
-                      className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all flex items-center justify-center gap-2"
-                    >
+                    <button type="submit" className="wn-btn w-full text-xs uppercase">
                       <Sparkles className="w-4 h-4" />
                       <span>
                         {adoptedTree
@@ -537,85 +532,88 @@ export default function VolunteerModal({
               )}
             </>
           ) : (
-            /* E-TICKET / E-CERTIFICATE DISPLAY */
             <div className="space-y-4">
-              <div className="relative bg-zinc-950 border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl space-y-4 overflow-hidden">
-                {/* Hologram Corner */}
-                <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/10 rounded-full blur-xl" />
-
-                <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className="bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] rounded-[16px] p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-black dark:border-[#434039] pb-3">
                   <div className="flex items-center gap-2">
-                    <TreePine className="w-5 h-5 text-emerald-400" />
+                    <TreePine className="w-5 h-5 text-[#1b6523] dark:text-[#5cb55d]" />
                     <div>
-                      <span className="text-xs font-black tracking-wider text-emerald-300 block">
+                      <span className="text-xs font-extrabold tracking-wider block">
                         GARDA HUTAN NUSANTARA
                       </span>
-                      <span className="text-[10px] text-zinc-400 uppercase tracking-widest">
+                      <span className="text-[10px] uppercase tracking-widest text-[#4a4740] dark:text-[#c6c0b4]">
                         Official Volunteer Pass
                       </span>
                     </div>
                   </div>
-                  <div className="bg-emerald-950 border border-emerald-800 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <div className="bg-[#5cb55d] text-black border border-black text-[10px] font-bold px-2.5 py-0.5 rounded-full">
                     VERIFIED
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-wider block">
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase tracking-wider text-[#4a4740] dark:text-[#c6c0b4] block">
                     Nama Relawan
                   </span>
-                  <p className="text-lg font-black text-white">{ticketData.name}</p>
-                  <p className="text-xs text-zinc-400">{ticketData.city}</p>
+                  <p className="text-lg font-bold">{ticketData.name}</p>
+                  <p className="font-serif text-xs text-[#4a4740] dark:text-[#c6c0b4]">
+                    {ticketData.city}
+                  </p>
                 </div>
 
-                <div className="bg-zinc-950/80 p-3.5 rounded-2xl border border-zinc-800 grid grid-cols-2 gap-3 text-xs">
+                <div className="bg-[#f7f5ee] dark:bg-[#181818] p-3.5 rounded-[12px] border border-black dark:border-[#434039] grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-zinc-500 block text-[10px]">ID Tiket Relawan:</span>
-                    <span className="font-mono font-bold text-emerald-400">
+                    <span className="text-[#4a4740] dark:text-[#c6c0b4] block text-[10px]">
+                      ID Tiket Relawan:
+                    </span>
+                    <span className="font-mono font-bold text-[#1b6523] dark:text-[#5cb55d]">
                       {ticketData.id}
                     </span>
                   </div>
                   <div>
-                    <span className="text-zinc-500 block text-[10px]">Tanggal Terbit:</span>
-                    <span className="text-zinc-300 font-medium">{ticketData.date}</span>
-                  </div>
-                  <div className="col-span-2 pt-1 border-t border-zinc-800/80">
-                    <span className="text-zinc-500 block text-[10px]">Penugasan Aksi:</span>
-                    <span className="font-semibold text-zinc-200 block truncate">
-                      {ticketData.location}
+                    <span className="text-[#4a4740] dark:text-[#c6c0b4] block text-[10px]">
+                      Tanggal Terbit:
                     </span>
-                    <span className="text-emerald-400 text-[11px] font-medium">
+                    <span className="font-medium">{ticketData.date}</span>
+                  </div>
+                  <div className="col-span-2 pt-2 border-t border-black/20 dark:border-[#434039]">
+                    <span className="text-[#4a4740] dark:text-[#c6c0b4] block text-[10px]">
+                      Penugasan Aksi:
+                    </span>
+                    <span className="font-semibold block truncate">{ticketData.location}</span>
+                    <span className="text-[#1b6523] dark:text-[#5cb55d] text-[11px] font-medium">
                       Peran: {ticketData.role}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-2 text-zinc-400 text-xs">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <div className="flex items-center gap-2 text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-[#1b6523] dark:text-[#5cb55d]" />
                     <span>Terdaftar di Posko Garda Hutan</span>
                   </div>
-                  <div className="w-10 h-10 bg-white rounded-lg p-1 flex items-center justify-center">
+                  <div className="w-10 h-10 bg-white border border-black rounded-[8px] p-1 flex items-center justify-center">
                     <QrCode className="w-8 h-8 text-black" />
                   </div>
                 </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center gap-2 pt-1">
                 <button
+                  type="button"
                   onClick={handleCopyTicket}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                  className="wn-btn-paper flex-1 text-xs uppercase"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? "ID Disalin!" : "Salin Kode Tiket"}</span>
+                  {copied ? <Check className="w-3.5 h-3.5 text-[#1b6523]" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? "ID Disalin!" : "Salin Kode"}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
-                    alert("Tiket digital berhasil disimpan ke perangkat Anda! Tim koordinator wilayah akan menghubungi WhatsApp Anda.");
+                    alert("Tiket digital berhasil disimpan! Tim koordinator wilayah akan menghubungi WhatsApp Anda.");
                     onClose();
                   }}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                  className="wn-btn flex-1 text-xs uppercase"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Selesai &amp; Simpan</span>
@@ -624,7 +622,7 @@ export default function VolunteerModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

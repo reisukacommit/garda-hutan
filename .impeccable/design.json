@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T06:55:00.000Z",
+  "title": "Design System: Garda Hutan",
+  "extensions": {
+    "colorMeta": {
+      "parchment-ground": { "role": "neutral", "displayName": "Parchment Ground", "canonical": "#ebe5de", "tonalRamp": ["#2d2924", "#4d463e", "#746b60", "#9e9487", "#c5bcb0", "#ded7cd", "#ebe5de", "#f5f2ed"] },
+      "cream-paper": { "role": "neutral", "displayName": "Cream Paper", "canonical": "#f7f5ee", "tonalRamp": ["#2e2c26", "#504d43", "#777366", "#a29d8f", "#c9c5b8", "#e2dfd5", "#f0eee6", "#f7f5ee"] },
+      "ink-black": { "role": "neutral", "displayName": "Ink Black", "canonical": "#000000", "tonalRamp": ["#000000", "#181818", "#303030", "#4a4a4a", "#6e6e6e", "#9a9a9a", "#c8c8c8", "#eeeeee"] },
+      "leaf-green": { "role": "primary", "displayName": "Leaf Green", "canonical": "#5cb55d", "tonalRamp": ["#163517", "#1f4d20", "#2d6d2e", "#3d8e3e", "#5cb55d", "#8cd08c", "#bce5bc", "#e6f6e6"] },
+      "forest-green-ink": { "role": "primary", "displayName": "Forest Green Ink", "canonical": "#1b6523", "tonalRamp": ["#0a290e", "#124217", "#1b6523", "#288432", "#3fa349", "#6ec076", "#a9dcaf", "#dff3e1"] },
+      "sky-hover": { "role": "secondary", "displayName": "Sky Hover", "canonical": "#8dd1d3", "tonalRamp": ["#153839", "#215557", "#31797c", "#4b9fa2", "#6dbec0", "#8dd1d3", "#bce3e4", "#e6f5f6"] },
+      "sun-yellow": { "role": "secondary", "displayName": "Sun Yellow", "canonical": "#f6ef73", "tonalRamp": ["#3b380c", "#5d5813", "#88811d", "#b5ac29", "#dbd145", "#f6ef73", "#faf5a8", "#fdfbe0"] },
+      "blush-tab": { "role": "secondary", "displayName": "Blush Tab", "canonical": "#f3d8ec", "tonalRamp": ["#3e2537", "#613a56", "#8a567c", "#b578a4", "#d69fc7", "#f3d8ec", "#f8e8f4", "#fcf6fb"] },
+      "vermilion-alert": { "role": "tertiary", "displayName": "Vermilion Alert", "canonical": "#ff2f22", "tonalRamp": ["#450703", "#6e0c06", "#9f130a", "#d61e12", "#ff2f22", "#ff6d63", "#ffaba5", "#ffe1df"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display Hero", "purpose": "Hero headline only." },
+      "headline": { "displayName": "Section Headline", "purpose": "Major editorial section titles and split statements." },
+      "title": { "displayName": "Card Title", "purpose": "Directory card headers, telemetry stations, and modals." },
+      "body": { "displayName": "Editorial Serif Body", "purpose": "Descriptions, ecological impact summaries, and disclaimers." },
+      "label": { "displayName": "Uppercase Label", "purpose": "Buttons, status tabs, and specification keys." },
+      "mono": { "displayName": "Telemetry Mono", "purpose": "Live counts, AQI, FRP, temperatures, coordinates, and Rupiah." }
+    },
+    "shadows": [
+      { "name": "overlay-floating", "value": "0 25px 50px -12px rgba(0, 0, 0, 0.25)", "purpose": "Only used on modals, Leaflet popups, and floating GardaBot AI panel." }
+    ],
+    "motion": [
+      { "name": "color-swap", "value": "background-color 0.2s ease, transform 0.15s ease", "purpose": "Instant WasteNot-style button fill transitions and subtle card lift." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main editorial action button with 1px ink border and Sky Hover fill transition.",
+      "html": "<button class=\"ds-btn-primary\">BUKA PETA &amp; HEATMAP</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.7rem 1.35rem; border-radius: 13px; border: 1px solid #000000; background-color: #5cb55d; color: #000000; font-family: Archivo, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; transition: background-color 0.2s ease, transform 0.15s ease; cursor: pointer; } .ds-btn-primary:hover { background-color: #8dd1d3; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Paper Secondary Button",
+      "kind": "button",
+      "refersTo": "button-paper",
+      "description": "Cream paper action button transitioning to Sun Yellow on hover.",
+      "html": "<button class=\"ds-btn-paper\">DAFTAR RELAWAN</button>",
+      "css": ".ds-btn-paper { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.7rem 1.35rem; border-radius: 13px; border: 1px solid #000000; background-color: #f7f5ee; color: #000000; font-family: Archivo, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; transition: background-color 0.2s ease; cursor: pointer; } .ds-btn-paper:hover { background-color: #f6ef73; }"
+    },
+    {
+      "name": "Editorial Directory Card",
+      "kind": "card",
+      "refersTo": "card-editorial",
+      "description": "WasteNot-style 20px bordered card with right-aligned colored status corner tab and hairline spec rows.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><span class=\"ds-card-title\">Kalimantan Tengah</span><span class=\"ds-card-tab\">PALING RAWAN</span></div><div class=\"ds-card-body\"><p class=\"ds-card-prose\">Konsentrasi titik panas tertinggi dalam 24 jam terakhir.</p><div class=\"ds-card-row\"><span>TITIK AKTIF</span><strong>42</strong></div></div></article>",
+      "css": ".ds-card { background: #f7f5ee; border: 1px solid #000000; border-radius: 20px; overflow: hidden; color: #000000; font-family: Archivo, sans-serif; } .ds-card-head { display: flex; align-items: stretch; justify-content: space-between; border-bottom: 1px solid #000000; } .ds-card-title { padding: 0.75rem 1rem; font-weight: 700; font-size: 1rem; } .ds-card-tab { padding: 0.5rem 0.9rem; border-left: 1px solid #000000; border-top-left-radius: 18px; background: #ff2f22; color: #ffffff; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; } .ds-card-body { padding: 1.25rem; } .ds-card-prose { font-family: 'Source Serif 4', Georgia, serif; font-size: 0.9rem; color: #4a4740; margin: 0 0 0.75rem; } .ds-card-row { display: flex; justify-content: space-between; padding-top: 0.6rem; border-top: 1px solid rgba(0,0,0,0.25); font-size: 0.75rem; }"
+    },
+    {
+      "name": "Hero Quick-Jump Select",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Large 64px bordered dropdown selector modeled on wastenot.world hero search control.",
+      "html": "<select class=\"ds-select\"><option>Cari Pantauan atau Aksi Hutan...</option></select>",
+      "css": ".ds-select { width: 100%; min-height: 64px; padding: 0 1.25rem; background: #f7f5ee; border: 1px solid #000000; border-radius: 6px; color: #000000; font-family: Archivo, sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; } .ds-select:hover { background: #efeadd; }"
+    },
+    {
+      "name": "Footer Arched Dispatch Tab",
+      "kind": "custom",
+      "refersTo": "button-paper",
+      "description": "Signature WasteNot arched bottom-right submit/dispatch button anchored flush to the footer edge.",
+      "html": "<button class=\"ds-arched-tab\">KIRIM LAPORAN DARURAT</button>",
+      "css": ".ds-arched-tab { padding: 0.85rem 1.75rem; border-radius: 20px 20px 0 0; border: 1px solid #000000; border-bottom: 0; background: #f3d8ec; color: #000000; font-family: Archivo, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: background-color 0.2s ease; } .ds-arched-tab:hover { background: #5cb55d; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Open Field Directory",
+    "overview": "Garda Hutan uses an editorial field-directory aesthetic anchored directly to wastenot.world: warm stone-parchment (#ebe5de) and cream paper (#f7f5ee) surfaces divided by crisp 1px solid #000000 architectural hairlines. Rather than imitating a dark, glow-heavy monitoring cockpit, real-time satellite telemetry, map controls, and reforestation actions sit inside honest, flat paper planes accented with vibrant ecological hues.",
+    "keyCharacteristics": [
+      "Warm stone (#ebe5de) and cream (#f7f5ee) alternating section bands separated by full-bleed 1px solid #000000 horizontal rules.",
+      "Editorial directory cards with 20px corners, top header strips, and right-aligned color-coded status tabs.",
+      "Neo-grotesque sans headings paired with serif narrative copy and tabular-nums monospace telemetry.",
+      "Zero ambient drop shadows at rest; visual hierarchy comes from solid ink borders, flat color blocks, and crisp hover state swaps."
+    ],
+    "rules": [
+      { "name": "The Ink-Hairline Rule", "body": "Every structural division is framed by 1px solid #000000 (#434039 in dark mode) rather than blurred box shadows.", "section": "colors" },
+      { "name": "The High-Contrast Green Text Rule", "body": "Use #5cb55d for fills and #1b6523 for text on light #f7f5ee paper so green typography always clears WCAG AA contrast.", "section": "colors" },
+      { "name": "The Two-Voice Editorial Rule", "body": "Headings, buttons, and structural labels speak in Archivo; descriptive prose and ecological notes speak in Source Serif 4.", "section": "typography" }
+    ],
+    "dos": [
+      "Do frame every major section, card, and metric cell with crisp 1px solid #000000 (#434039 in dark mode) hairline dividers.",
+      "Do alternate #ebe5de and #f7f5ee section grounds to pace long-scroll reading without decorative gradients.",
+      "Do keep buttons at least 44px tall with 13px corners and color-swap hover states (#5cb55d -> #8dd1d3).",
+      "Do use JetBrains Mono with tabular-nums for all real-time satellite counts, temperatures, AQI, coordinates, and Rupiah amounts."
+    ],
+    "donts": [
+      "Don't use glassmorphism blur cards, neon glow borders, or gradient text anywhere on the portal.",
+      "Don't place nested rounded boxes inside editorial cards; use 1px hairline dividers (divide-y) for structured key-value specs.",
+      "Don't use #5cb55d directly as small body text on #f7f5ee cream paper (always use #1b6523 for AA legibility).",
+      "Don't add eyebrow kickers above section headings; let the primary Archivo heading and Source Serif 4 subtitle carry the hierarchy directly."
+    ]
+  }
+}

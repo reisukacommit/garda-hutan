@@ -1,6 +1,7 @@
 "use client";
 
 import { Flame, CloudSun, Activity } from "lucide-react";
+import { CountUpNumber } from "./MotionPrimitives";
 
 export default function StatsOverview({
   hotspotsCount = null,
@@ -10,94 +11,83 @@ export default function StatsOverview({
   weatherSummary = null,
   isLoading = true,
 }) {
+  const avgTempNum = weatherSummary?.avgTemp != null ? Number(weatherSummary.avgTemp) : null;
+
   return (
-    <section aria-label="Ringkasan Data Real-Time" className="w-full">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        {/* CARD 1: TITIK PANAS AKTIF (NASA FIRMS REAL-TIME) */}
-        <div className="relative overflow-hidden bg-white dark:bg-[#101622] border border-red-200/80 dark:border-red-900/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
-              Titik Panas Aktif (24 Jam)
+    <section
+      aria-label="Ringkasan Data Real-Time"
+      className="bg-[#f7f5ee] dark:bg-[#181818] border-b border-black dark:border-[#434039]"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-black dark:divide-[#434039]">
+        {/* COLUMN 1: TITIK PANAS AKTIF */}
+        <div className="p-6 sm:p-8 flex items-center justify-between gap-4 hover:bg-[#efeadd] dark:hover:bg-[#222220] transition-colors">
+          <div className="space-y-1 min-w-0">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#4a4740] dark:text-[#c6c0b4] block">
+              Titik Panas (24 Jam)
             </span>
-            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 flex items-center justify-center text-red-600 dark:text-red-400">
-              <Flame className="w-4 h-4 fill-red-500 text-red-500" />
+            <div className="font-mono text-4xl font-bold tracking-tight tabular-nums">
+              {isLoading && hotspotsCount === null ? (
+                "..."
+              ) : (
+                <CountUpNumber value={hotspotsCount ?? 0} />
+              )}
             </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">
-              {isLoading && hotspotsCount === null ? "..." : (hotspotsCount ?? 0).toLocaleString("id-ID")}
-            </span>
-            <span className="text-xs text-red-600 dark:text-red-400 font-bold">
-              Deteksi Satelit
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-2.5 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
-            <span className="truncate">
+            <p className="font-serif text-xs text-[#4a4740] dark:text-[#c6c0b4] truncate">
               {criticalFires != null
-                ? `${criticalFires} titik berdaya api kritis (FRP ≥ 40 MW)`
-                : "NASA FIRMS VIIRS NOAA-20 & NOAA-21 Live"}
-            </span>
-          </p>
+                ? `${criticalFires} titik kritis (FRP ≥ 40 MW)`
+                : "VIIRS NOAA-20 & NOAA-21"}
+            </p>
+          </div>
+          <div className="w-12 h-12 rounded-full border border-black dark:border-[#434039] bg-[#ff2f22] text-white flex items-center justify-center flex-shrink-0">
+            <Flame className="w-5 h-5" />
+          </div>
         </div>
 
-        {/* CARD 2: PROVINSI TERDAMPAK & DAYA API PUNCAK (NASA FIRMS REAL-TIME) */}
-        <div className="relative overflow-hidden bg-white dark:bg-[#101622] border border-amber-200/80 dark:border-amber-900/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
-              Konsentrasi Tertinggi &amp; Daya Api
+        {/* COLUMN 2: KONSENTRASI TERTINGGI */}
+        <div className="p-6 sm:p-8 flex items-center justify-between gap-4 hover:bg-[#efeadd] dark:hover:bg-[#222220] transition-colors">
+          <div className="space-y-1 min-w-0">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#4a4740] dark:text-[#c6c0b4] block">
+              Konsentrasi Tertinggi
             </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
-              <Activity className="w-4 h-4" />
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight truncate">
+              {topProvince
+                ? topProvince.province
+                : isLoading
+                ? "Memuat..."
+                : "Nihil"}
             </div>
+            <p className="font-mono text-xs font-bold text-[#1b6523] dark:text-[#5cb55d] truncate">
+              {topProvince ? `${topProvince.count} titik` : "--"}
+              {peakFrpMw != null ? ` · Puncak ${peakFrpMw} MW` : ""}
+            </p>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              {topProvince ? topProvince.province : isLoading ? "Memuat..." : "Nihil"}
-            </span>
-            {topProvince && (
-              <span className="text-xs text-amber-600 dark:text-amber-400 font-bold whitespace-nowrap">
-                {topProvince.count} Titik
-              </span>
-            )}
+          <div className="w-12 h-12 rounded-full border border-black dark:border-[#434039] bg-[#f6ef73] text-black flex items-center justify-center flex-shrink-0">
+            <Activity className="w-5 h-5" />
           </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-2.5">
-            {peakFrpMw != null
-              ? `Puncak Radiasi Api (FRP): ${peakFrpMw} MW`
-              : "Mengambil data intensitas radiasi termal..."}
-          </p>
         </div>
 
-        {/* CARD 3: CUACA & RISIKO KARHUTLA REAL-TIME (OPEN-METEO) */}
-        <div className="relative overflow-hidden bg-white dark:bg-[#101622] border border-emerald-200/80 dark:border-emerald-900/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
-              Cuaca &amp; Kualitas Udara Nasional
+        {/* COLUMN 3: CUACA & KUALITAS UDARA */}
+        <div className="p-6 sm:p-8 flex items-center justify-between gap-4 hover:bg-[#efeadd] dark:hover:bg-[#222220] transition-colors">
+          <div className="space-y-1 min-w-0">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#4a4740] dark:text-[#c6c0b4] block">
+              Suhu &amp; AQI 8 Stasiun
             </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <CloudSun className="w-4 h-4" />
+            <div className="font-mono text-4xl font-bold tracking-tight tabular-nums text-[#1b6523] dark:text-[#5cb55d]">
+              {avgTempNum != null ? (
+                <CountUpNumber value={avgTempNum} decimals={1} suffix="°C" />
+              ) : (
+                "..."
+              )}
             </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl md:text-4xl font-black text-emerald-700 dark:text-emerald-400 tracking-tight tabular-nums">
-              {weatherSummary?.avgTemp != null ? `${weatherSummary.avgTemp}°C` : "..."}
-            </span>
-            <span className="text-xs text-slate-600 dark:text-zinc-400 font-semibold">
-              Rata-rata 8 Stasiun
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-2.5 flex items-center justify-between gap-2">
-            <span className="truncate">
+            <p className="font-serif text-xs text-[#4a4740] dark:text-[#c6c0b4] truncate">
               {weatherSummary?.maxAqiStation
-                ? `AQI Tertinggi: ${weatherSummary.maxAqiStation.usAqi} (${weatherSummary.maxAqiStation.province})`
-                : "Memuat telemetri Open-Meteo..."}
-            </span>
-            {weatherSummary && (
-              <span className="text-emerald-700 dark:text-emerald-400 font-bold whitespace-nowrap">
-                {weatherSummary.highRiskCount} Stasiun Rawan
-              </span>
-            )}
-          </p>
+                ? `AQI Maks ${weatherSummary.maxAqiStation.usAqi} (${weatherSummary.maxAqiStation.province})`
+                : "Open-Meteo Real-Time"}
+            </p>
+          </div>
+          <div className="w-12 h-12 rounded-full border border-black dark:border-[#434039] bg-[#5cb55d] text-black flex items-center justify-center flex-shrink-0">
+            <CloudSun className="w-5 h-5" />
+          </div>
         </div>
       </div>
     </section>

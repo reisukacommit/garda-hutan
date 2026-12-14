@@ -12,7 +12,7 @@ function MapResizeFixer() {
     const trigger = () => {
       try {
         map.invalidateSize();
-      } catch (e) {}
+      } catch {}
     };
     trigger();
     const t1 = setTimeout(trigger, 150);
@@ -127,8 +127,10 @@ export default function IndonesiaMapInner({
 
   const filteredHotspots = useMemo(() => {
     if (selectedProvince === "all") return hotspots;
-    return hotspots.filter((item) =>
-      item.province && item.province.toLowerCase().includes(selectedProvince.toLowerCase())
+    return hotspots.filter(
+      (item) =>
+        item.province &&
+        item.province.toLowerCase().includes(selectedProvince.toLowerCase())
     );
   }, [hotspots, selectedProvince]);
 
@@ -141,14 +143,14 @@ export default function IndonesiaMapInner({
   const createFireMarker = (frp) => {
     const isCritical = frp >= 35;
     const size = isCritical ? 20 : 14;
-    const bg = isCritical ? "#ef4444" : "#f97316";
+    const bg = isCritical ? "#ff2f22" : "#f97316";
     return L.divIcon({
       className: "custom-fire-pin",
       html: `<div style="position:relative;width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center">${
         isCritical
-          ? `<div style="position:absolute;width:${size + 12}px;height:${size + 12}px;border-radius:50%;background:rgba(239,68,68,0.4);animation:flame-pulse 2s infinite ease-out"></div>`
+          ? `<div style="position:absolute;width:${size + 12}px;height:${size + 12}px;border-radius:50%;background:rgba(255,47,34,0.4);animation:flame-pulse 2s infinite ease-out"></div>`
           : ""
-      }<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bg};border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.5)"></div></div>`,
+      }<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bg};border:2px solid #000000;box-shadow:0 2px 6px rgba(0,0,0,0.45)"></div></div>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
       popupAnchor: [0, -size / 2],
@@ -159,71 +161,112 @@ export default function IndonesiaMapInner({
     c === "high" ? "Tinggi" : c === "low" ? "Rendah" : "Sedang";
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#0c1117] shadow-xl" style={{ isolation: "isolate", zIndex: 0 }}>
+    <div
+      className="wn-card relative w-full"
+      style={{ isolation: "isolate", zIndex: 0 }}
+    >
       {/* Toolbar */}
-      <div className="relative p-3 md:p-4 bg-slate-50 dark:bg-[#101721] border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3" style={{ zIndex: 10, position: "relative" }}>
+      <div
+        className="relative p-3 sm:p-4 bg-[#ebe5de] dark:bg-[#141413] border-b border-black dark:border-[#434039] flex flex-wrap items-center justify-between gap-3"
+        style={{ zIndex: 10, position: "relative" }}
+      >
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-[#080d14] px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-zinc-700 text-xs shadow-sm">
-            <span className="text-slate-500 dark:text-zinc-400 font-medium hidden sm:inline">Wilayah:</span>
+          <div className="flex items-center gap-2 bg-[#f7f5ee] dark:bg-[#181818] px-3 min-h-[44px] rounded-[10px] border border-black dark:border-[#434039] text-xs">
+            <span className="font-bold uppercase tracking-wider text-[#4a4740] dark:text-[#c6c0b4] hidden sm:inline">
+              Wilayah:
+            </span>
             <select
+              aria-label="Filter Wilayah Peta"
               value={selectedProvince}
               onChange={(e) => handleProvinceChange(e.target.value)}
-              className="bg-transparent text-slate-900 dark:text-zinc-100 font-semibold focus:outline-none cursor-pointer text-xs"
+              className="bg-transparent font-semibold text-black dark:text-[#f7f5ee] focus:outline-none cursor-pointer text-xs border-0"
             >
               {REGIONS.map((r) => (
-                <option key={r.id} value={r.id} className="bg-white dark:bg-[#111822] text-slate-900 dark:text-zinc-100">
+                <option
+                  key={r.id}
+                  value={r.id}
+                  className="bg-[#f7f5ee] dark:bg-[#181818] text-black dark:text-[#f7f5ee]"
+                >
                   {r.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="flex items-center bg-white dark:bg-[#080d14] p-1 rounded-xl border border-slate-300 dark:border-zinc-700 text-xs font-semibold shadow-sm">
-            <button
-              onClick={() => setTileMode("satellite")}
-              className={"px-2.5 py-1 rounded-lg transition-all " + (tileMode === "satellite" ? "bg-emerald-600 text-white font-bold" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white")}
-            >
-              Satelit
-            </button>
-            <button
-              onClick={() => setTileMode("dark")}
-              className={"px-2.5 py-1 rounded-lg transition-all " + (tileMode === "dark" ? "bg-slate-800 text-white font-bold" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white")}
-            >
-              Gelap
-            </button>
-            <button
-              onClick={() => setTileMode("light")}
-              className={"px-2.5 py-1 rounded-lg transition-all " + (tileMode === "light" ? "bg-slate-200 dark:bg-zinc-700 text-slate-900 dark:text-white font-bold" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white")}
-            >
-              Terang
-            </button>
+          <div className="flex items-center bg-[#f7f5ee] dark:bg-[#181818] p-1 rounded-[12px] border border-black dark:border-[#434039] text-xs font-semibold gap-1">
+            {[
+              { id: "satellite", label: "Satelit" },
+              { id: "dark", label: "Gelap" },
+              { id: "light", label: "Terang" },
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => setTileMode(mode.id)}
+                className={
+                  "px-3 py-1.5 rounded-[8px] transition-colors cursor-pointer " +
+                  (tileMode === mode.id
+                    ? "bg-[#5cb55d] text-black border border-black font-bold"
+                    : "text-black dark:text-[#f7f5ee] hover:bg-[#8dd1d3] hover:text-black")
+                }
+              >
+                {mode.label}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-white dark:bg-[#080d14] px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-zinc-700 text-xs font-medium shadow-sm">
-            <span className={"w-1.5 h-1.5 rounded-full " + (hotspots.length > 0 ? "bg-red-500 animate-pulse" : "bg-slate-400")} />
-            <span className="ml-1.5 text-slate-600 dark:text-zinc-300">Titik Panas: <strong className="text-slate-900 dark:text-white">{filteredHotspots.length}</strong></span>
+          <div className="flex items-center bg-[#f7f5ee] dark:bg-[#181818] px-3 min-h-[44px] rounded-[10px] border border-black dark:border-[#434039] text-xs font-medium">
+            <span
+              className={
+                "w-2 h-2 rounded-full border border-black " +
+                (hotspots.length > 0 ? "bg-[#ff2f22] animate-pulse" : "bg-[#ebe5de]")
+              }
+            />
+            <span className="ml-2">
+              Titik Panas:{" "}
+              <strong className="font-mono tabular-nums">{filteredHotspots.length}</strong>
+            </span>
           </div>
 
           <button
+            type="button"
             onClick={() => setShowHeatmap(!showHeatmap)}
-            className={"flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-sm transition-all " + (showHeatmap ? "bg-red-50 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800" : "bg-white text-slate-600 border-slate-300 dark:bg-[#080d14] dark:text-zinc-400 dark:border-zinc-700")}
+            className={
+              "flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-[13px] border border-black dark:border-[#434039] text-xs font-semibold transition-colors cursor-pointer " +
+              (showHeatmap
+                ? "bg-[#ff2f22] text-white"
+                : "bg-[#f7f5ee] dark:bg-[#181818] text-black dark:text-[#f7f5ee] hover:bg-[#f6ef73] hover:text-black")
+            }
           >
-            <span className={"w-2 h-2 rounded-full " + (showHeatmap ? "bg-red-500 animate-pulse" : "bg-slate-400 dark:bg-zinc-600")} />
+            <span
+              className={
+                "w-2 h-2 rounded-full border border-black " +
+                (showHeatmap ? "bg-white animate-pulse" : "bg-[#ebe5de]")
+              }
+            />
             <span>Heatmap {showHeatmap ? "ON" : "OFF"}</span>
           </button>
         </div>
       </div>
 
       {/* Map canvas */}
-      <div className="map-canvas-wrapper w-full overflow-hidden" style={{ height: "calc(100vh - 220px)" }}>
-        <MapContainer center={[-1.5, 116.5]} zoom={5} zoomControl={false} scrollWheelZoom minZoom={3} maxZoom={16} className="w-full h-full">
+      <div className="map-canvas-wrapper w-full overflow-hidden" style={{ height: "calc(100vh - 240px)", minHeight: "460px" }}>
+        <MapContainer
+          center={[-1.5, 116.5]}
+          zoom={5}
+          zoomControl={false}
+          scrollWheelZoom
+          minZoom={3}
+          maxZoom={16}
+          className="w-full h-full"
+        >
           <MapResizeFixer />
           <MapFlyController flyTarget={flyTarget} selectedTarget={selectedTarget} />
           <TileLayer
             key={tileMode}
-            attribution='&copy; Esri &bull; NASA FIRMS'
+            attribution="&copy; Esri &bull; NASA FIRMS"
             url={TILE_SOURCES[tileMode] || TILE_SOURCES.satellite}
             keepBuffer={8}
             updateWhenIdle={false}
@@ -235,45 +278,55 @@ export default function IndonesiaMapInner({
           {filteredHotspots.slice(0, 200).map((h) => (
             <Marker key={h.id} position={[h.lat, h.lng]} icon={createFireMarker(h.frp)}>
               <Popup>
-                <div className="p-3 max-w-xs text-zinc-100 font-sans">
-                  <div className="flex items-center justify-between border-b border-zinc-800 pb-2 mb-2">
-                    <div className="flex items-center gap-1.5 text-orange-400 font-bold text-xs">
-                      <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                      <span>Titik Panas Satelit</span>
+                <div className="p-3.5 max-w-xs font-sans text-black dark:text-[#f7f5ee]">
+                  <div className="flex items-center justify-between border-b border-black dark:border-[#434039] pb-2 mb-2 gap-3">
+                    <div className="flex items-center gap-1.5 text-[#b31b12] dark:text-[#ff6b61] font-bold text-xs uppercase tracking-wide">
+                      <span className="w-2 h-2 rounded-full bg-[#ff2f22]" />
+                      <span>Titik Panas</span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-700">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#f6ef73] text-black border border-black">
                       {h.severity}
                     </span>
                   </div>
 
                   <div className="space-y-1.5 text-xs">
-                    <p className="font-bold text-white text-sm">{h.province}</p>
-                    <p className="text-zinc-400">{h.regency}</p>
+                    <p className="font-bold text-sm">{h.province}</p>
+                    <p className="font-serif text-[#4a4740] dark:text-[#c6c0b4]">{h.regency}</p>
 
-                    <div className="grid grid-cols-2 gap-2 bg-[#0a0f14] p-2 rounded-lg border border-zinc-800/80 my-2 text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 bg-[#ebe5de] dark:bg-[#141413] p-2 rounded-[10px] border border-black dark:border-[#434039] my-2 text-[11px]">
                       <div>
-                        <span className="text-zinc-500 block text-[10px]">Daya Api (FRP):</span>
-                        <span className="font-bold text-orange-400">{h.frp} MW</span>
+                        <span className="text-[#4a4740] dark:text-[#c6c0b4] block text-[10px]">
+                          Daya Api (FRP):
+                        </span>
+                        <span className="font-mono font-bold text-[#b31b12] dark:text-[#ff6b61]">
+                          {h.frp} MW
+                        </span>
                       </div>
                       <div>
-                        <span className="text-zinc-500 block text-[10px]">Suhu Deteksi:</span>
-                        <span className="font-bold text-amber-400">{h.brightness} K</span>
+                        <span className="text-[#4a4740] dark:text-[#c6c0b4] block text-[10px]">
+                          Suhu Deteksi:
+                        </span>
+                        <span className="font-mono font-bold">{h.brightness} K</span>
                       </div>
                     </div>
 
-                    <div className="flex justify-between text-[11px] text-zinc-400">
+                    <div className="flex justify-between text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
                       <span>Satelit: {h.satellite}</span>
-                      <span>Kepercayaan: {confLabel(h.confidence)}</span>
+                      <span>Akurasi: {confLabel(h.confidence)}</span>
                     </div>
-                    <div className="flex justify-between text-[11px] text-zinc-400">
+                    <div className="flex justify-between text-[11px] text-[#4a4740] dark:text-[#c6c0b4]">
                       <span>Waktu: {h.acqTime}</span>
                       <span>{h.dayNight}</span>
                     </div>
 
-                    <div className="pt-2 border-t border-zinc-800 flex justify-end">
+                    <div className="pt-2 border-t border-black/30 dark:border-[#434039] flex justify-end">
                       <button
-                        onClick={() => onOpenVolunteerDispatch && onOpenVolunteerDispatch(`Aksi pemulihan ${h.province}`)}
-                        className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg transition-colors"
+                        type="button"
+                        onClick={() =>
+                          onOpenVolunteerDispatch &&
+                          onOpenVolunteerDispatch(`Aksi pemulihan ${h.province}`)
+                        }
+                        className="text-xs bg-[#5cb55d] hover:bg-[#8dd1d3] text-black font-bold px-3 py-1.5 rounded-[10px] border border-black transition-colors cursor-pointer"
                       >
                         Ajukan Aksi Pemulihan
                       </button>
@@ -286,17 +339,19 @@ export default function IndonesiaMapInner({
         </MapContainer>
 
         {/* Status ticker */}
-        <div className="absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-zinc-700/80 text-xs text-zinc-300 flex items-center gap-2.5 shadow-lg pointer-events-auto">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-semibold text-emerald-400">NASA FIRMS Live</span>
-          <span className="text-zinc-600">|</span>
-          <span className="text-zinc-300">{filteredHotspots.length} titik panas terpantau</span>
+        <div className="absolute bottom-4 right-4 z-20 bg-[#f7f5ee] dark:bg-[#181818] px-3.5 py-2 rounded-[12px] border border-black dark:border-[#434039] text-xs flex items-center gap-2 pointer-events-auto">
+          <span className="w-2 h-2 rounded-full bg-[#5cb55d] border border-black" />
+          <span className="font-bold text-[#1b6523] dark:text-[#5cb55d]">NASA FIRMS Live</span>
+          <span className="text-[#4a4740] dark:text-[#c6c0b4]">|</span>
+          <span className="font-mono tabular-nums">{filteredHotspots.length} titik</span>
         </div>
 
         {filteredHotspots.length === 0 && (
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-slate-900/90 backdrop-blur-md px-5 py-3 rounded-xl border border-zinc-700 text-xs text-zinc-300 text-center max-w-xs">
-            <Compass className="w-5 h-5 text-emerald-400 mx-auto mb-1.5" />
-            Tidak ada titik panas terdeteksi NASA FIRMS pada wilayah &amp; waktu ini. Data ditampilkan apa adanya &mdash; bukan diisi palsu.
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 bg-[#f7f5ee] dark:bg-[#181818] px-5 py-4 rounded-[16px] border border-black dark:border-[#434039] text-xs text-center max-w-xs">
+            <Compass className="w-5 h-5 text-[#1b6523] dark:text-[#5cb55d] mx-auto mb-1.5" />
+            <p className="font-serif">
+              Tidak ada titik panas terdeteksi NASA FIRMS pada wilayah &amp; waktu ini. Data ditampilkan apa adanya &mdash; bukan diisi palsu.
+            </p>
           </div>
         )}
       </div>

@@ -88,5 +88,7 @@ export async function GET(req) {
     status: donation.status,
     amount: donation.amount,
     isAnonymous: Boolean(donation.isAnonymous),
+    province: donation.province || "AUTO",
+    allocation: donation.allocation || "bibit",
   });
 }

@@ -19,6 +19,45 @@ export const dynamic = "force-dynamic";
 
 const MAX_DISPLAY_NAME_CHARS = 40;
 
+const VALID_PROVINCES = new Set([
+  "Aceh",
+  "Sumatera Utara",
+  "Sumatera Barat",
+  "Riau",
+  "Kepulauan Riau",
+  "Jambi",
+  "Sumatera Selatan",
+  "Bangka Belitung",
+  "Bengkulu",
+  "Lampung",
+  "Kalimantan Barat",
+  "Kalimantan Tengah",
+  "Kalimantan Selatan",
+  "Kalimantan Timur",
+  "Kalimantan Utara",
+  "Sulawesi Utara",
+  "Sulawesi Tengah",
+  "Sulawesi Selatan",
+  "Sulawesi Tenggara",
+  "Gorontalo",
+  "Sulawesi Barat",
+  "Nusa Tenggara Barat",
+  "Nusa Tenggara Timur",
+  "Maluku",
+  "Maluku Utara",
+  "Papua",
+  "Papua Barat",
+  "Papua Barat Daya",
+  "Papua Tengah",
+  "Papua Pegunungan",
+  "Papua Selatan",
+  "Jawa Barat",
+  "Jawa Tengah",
+  "Jawa Timur",
+  "Banten",
+  "Bali",
+]);
+
 function sanitizeDisplayName(raw) {
   if (typeof raw !== "string") return "";
   return raw
@@ -81,6 +120,7 @@ export async function POST(req) {
 
   const isAnonymous = Boolean(body?.isAnonymous);
   const displayName = sanitizeDisplayName(body?.displayName);
+  const allocation = body?.allocation === "konsumsi" ? "konsumsi" : "bibit";
 
   let province = "AUTO";
   let hotspotCountSnapshot = null;
@@ -97,17 +137,21 @@ export async function POST(req) {
       );
     }
 
-    if (body.province !== "AUTO") {
-      const priority = await getPriorityProvinces({ limit: 5 });
-      const matched = priority.provinces.find((p) => p.name === body.province);
-      if (!matched) {
+    const requestedProvince = body.province.trim();
+    if (requestedProvince !== "AUTO") {
+      const priority = await getPriorityProvinces({ limit: 10 });
+      const matched = priority.provinces.find((p) => p.name === requestedProvince);
+      if (matched) {
+        province = matched.name;
+        hotspotCountSnapshot = matched.hotspotCount;
+      } else if (VALID_PROVINCES.has(requestedProvince)) {
+        province = requestedProvince;
+      } else {
         return NextResponse.json(
           { error: "Pilihan provinsi tidak valid." },
           { status: 400 }
         );
       }
-      province = matched.name;
-      hotspotCountSnapshot = matched.hotspotCount;
     }
   }
 
@@ -127,6 +171,7 @@ export async function POST(req) {
     isAnonymous,
     env: getCurrentDokuEnv(),
     province,
+    allocation,
     hotspotCountSnapshot,
   });
 

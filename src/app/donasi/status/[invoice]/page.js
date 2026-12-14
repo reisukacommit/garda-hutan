@@ -24,6 +24,8 @@ export default function DonationStatusPage() {
 
   const [status, setStatus] = useState(isValidFormat ? "PENDING" : "INVALID");
   const [amount, setAmount] = useState(null);
+  const [province, setProvince] = useState("AUTO");
+  const [allocation, setAllocation] = useState("bibit");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [errorMsg, setErrorMsg] = useState(
     isValidFormat ? "" : "Format nomor invoice tidak valid."
@@ -54,7 +56,6 @@ export default function DonationStatusPage() {
         }
 
         if (!res.ok) {
-          // Gangguan sementara: lanjutkan polling hingga batas waktu 10 menit
           scheduleNext();
           return;
         }
@@ -64,6 +65,12 @@ export default function DonationStatusPage() {
 
         if (data?.amount != null) {
           setAmount(data.amount);
+        }
+        if (typeof data?.province === "string") {
+          setProvince(data.province);
+        }
+        if (typeof data?.allocation === "string") {
+          setAllocation(data.allocation);
         }
         if (typeof data?.isAnonymous === "boolean") {
           setIsAnonymous(data.isAnonymous);
@@ -113,117 +120,131 @@ export default function DonationStatusPage() {
   const isFailure = !isPending && !isSuccess;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#090d12] text-slate-900 dark:text-slate-100 px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#101622] border border-slate-200 dark:border-zinc-800/80 shadow-xl p-6 sm:p-8 space-y-6 text-center">
-        {/* Brand Header */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-          <TreePine className="w-3.5 h-3.5" />
-          <span>Donasi Bibit Garda Hutan</span>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#ebe5de] dark:bg-[#141413] text-black dark:text-[#f7f5ee] px-4 py-12">
+      <div className="wn-card w-full max-w-md overflow-hidden">
+        <div className="border-b border-black dark:border-[#434039] px-5 py-3 flex items-center justify-between bg-[#8cd08c] dark:bg-[#2c5e2d]">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-black dark:text-[#f7f5ee]">
+            <TreePine className="w-4 h-4" />
+            <span>Donasi Daerah Garda Hutan</span>
+          </div>
+          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full border border-black bg-[#f7f5ee] text-black">
+            {status}
+          </span>
         </div>
 
-        {/* State Icon & Title */}
-        {isPending && (
-          <div className="space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
-              <Loader2 className="w-8 h-8 animate-spin" />
+        <div className="p-6 sm:p-8 space-y-6 text-center">
+          {isPending && (
+            <div className="space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#f6ef73] border border-black flex items-center justify-center text-black">
+                <Loader2 className="w-8 h-8 animate-spin" />
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">
+                Menunggu Konfirmasi Pembayaran
+              </h1>
+              <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4] leading-relaxed">
+                Kami sedang memverifikasi status pembayaran Anda secara otomatis. Proses konfirmasi dapat memakan waktu beberapa saat.
+              </p>
             </div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
-              Menunggu Konfirmasi Pembayaran
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Kami sedang memverifikasi status pembayaran Anda secara otomatis.
-              Proses konfirmasi dapat memakan waktu beberapa saat.
-            </p>
-          </div>
-        )}
+          )}
 
-        {isSuccess && (
-          <div className="space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
-              Donasi Berhasil Diterima!
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              {!isAnonymous
-                ? "Terima kasih! Donasimu tercatat di leaderboard."
-                : "Terima kasih atas kontribusi Anda untuk penanaman bibit dan pemulihan hutan Indonesia."}
-            </p>
-            {!isAnonymous && (
-              <Link
-                href="/#leaderboard-donasi"
-                className="inline-flex items-center justify-center text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
-              >
-                Lihat Leaderboard Donasi &rarr;
-              </Link>
-            )}
-          </div>
-        )}
-
-        {isFailure && (
-          <div className="space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-400">
-              {status === "EXPIRED" || status === "TIMEOUT" ? (
-                <Clock className="w-8 h-8" />
-              ) : (
-                <XCircle className="w-8 h-8" />
+          {isSuccess && (
+            <div className="space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#5cb55d] border border-black flex items-center justify-center text-black">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">
+                Donasi Berhasil Diterima!
+              </h1>
+              <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4] leading-relaxed">
+                {!isAnonymous
+                  ? "Terima kasih! Donasimu tercatat di leaderboard."
+                  : "Terima kasih atas kontribusi Anda untuk penanaman bibit dan pemulihan hutan Indonesia."}
+              </p>
+              {!isAnonymous && (
+                <Link
+                  href="/#leaderboard-donasi"
+                  className="inline-flex items-center justify-center text-xs font-bold text-[#1b6523] dark:text-[#5cb55d] underline underline-offset-4"
+                >
+                  Lihat Leaderboard Donasi &rarr;
+                </Link>
               )}
             </div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
-              {status === "EXPIRED"
-                ? "Pembayaran Kedaluwarsa"
-                : status === "FAILED"
-                ? "Pembayaran Gagal"
-                : "Status Tidak Tersedia"}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              {errorMsg ||
-                (status === "EXPIRED"
-                  ? "Batas waktu pembayaran telah berakhir sebelum transaksi diselesaikan."
-                  : "Transaksi tidak dapat diselesaikan. Silakan coba kembali.")}
-            </p>
-          </div>
-        )}
+          )}
 
-        {/* Invoice & Amount Details */}
-        {isValidFormat && (
-          <div className="rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-zinc-800 p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500 dark:text-zinc-400">Nomor Invoice</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-zinc-100">
-                {rawInvoice}
-              </span>
+          {isFailure && (
+            <div className="space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#ff2f22] border border-black flex items-center justify-center text-white">
+                {status === "EXPIRED" || status === "TIMEOUT" ? (
+                  <Clock className="w-8 h-8" />
+                ) : (
+                  <XCircle className="w-8 h-8" />
+                )}
+              </div>
+              <h1 className="text-xl font-bold tracking-tight">
+                {status === "EXPIRED"
+                  ? "Pembayaran Kedaluwarsa"
+                  : status === "FAILED"
+                  ? "Pembayaran Gagal"
+                  : "Status Tidak Tersedia"}
+              </h1>
+              <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4] leading-relaxed">
+                {errorMsg ||
+                  (status === "EXPIRED"
+                    ? "Batas waktu pembayaran telah berakhir sebelum transaksi diselesaikan."
+                    : "Transaksi tidak dapat diselesaikan. Silakan coba kembali.")}
+              </p>
             </div>
-            {amount != null && (
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-zinc-800/80">
-                <span className="text-slate-500 dark:text-zinc-400">Nominal Donasi</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  Rp {Number(amount).toLocaleString("id-ID")}
+          )}
+
+            <div className="rounded-[14px] bg-[#ebe5de] dark:bg-[#141413] border border-black dark:border-[#434039] divide-y divide-black/25 dark:divide-[#434039] text-xs">
+              <div className="px-4 py-3 flex items-center justify-between gap-2">
+                <span className="font-bold uppercase tracking-wider text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                  Nomor Invoice
+                </span>
+                <span className="font-mono font-bold">{rawInvoice}</span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-2">
+                <span className="font-bold uppercase tracking-wider text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                  Provinsi Tujuan
+                </span>
+                <span className="font-bold">
+                  {province === "AUTO" ? "Prioritas Tertinggi" : province}
                 </span>
               </div>
-            )}
-          </div>
-        )}
+              <div className="px-4 py-3 flex items-center justify-between gap-2">
+                <span className="font-bold uppercase tracking-wider text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                  Alokasi Materi
+                </span>
+                <span className="font-bold">
+                  {allocation === "konsumsi"
+                    ? "Konsumsi Relawan"
+                    : "Bibit Pohon (Diatur Admin)"}
+                </span>
+              </div>
+              {amount != null && (
+                <div className="px-4 py-3 flex items-center justify-between gap-2">
+                  <span className="font-bold uppercase tracking-wider text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                    Nominal Donasi
+                  </span>
+                  <span className="font-mono font-bold text-[#1b6523] dark:text-[#5cb55d] tabular-nums">
+                    Rp {Number(amount).toLocaleString("id-ID")}
+                  </span>
+                </div>
+              )}
+            </div>
 
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-          {isFailure && (
-            <Link
-              href="/#adopsi-section"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Coba lagi</span>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+            {isFailure && (
+              <Link href="/#adopsi-section" className="wn-btn flex-1 text-xs uppercase">
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Coba lagi</span>
+              </Link>
+            )}
+            <Link href="/" className="wn-btn-paper flex-1 text-xs uppercase">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Beranda</span>
             </Link>
-          )}
-          <Link
-            href="/"
-            className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Kembali ke Beranda</span>
-          </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -63,6 +63,7 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
       isAnonymous = false,
       env = "sandbox",
       province = "AUTO",
+      allocation = "bibit",
       hotspotCountSnapshot = null,
       dokuRequestId = null,
       createdAt = new Date().toISOString(),
@@ -71,6 +72,7 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
       const record = {
         invoice,
         type: "bibit",
+        allocation: allocation === "konsumsi" ? "konsumsi" : "bibit",
         amount,
         status: "PENDING",
         displayName,
