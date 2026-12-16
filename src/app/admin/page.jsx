@@ -11,6 +11,7 @@ import {
   MapPin,
   Save,
   Users,
+  Flame,
 } from "lucide-react";
 import { TREE_SPECIES_CATALOG } from "@/data/mockData";
 
@@ -532,6 +533,82 @@ export default function AdminPage() {
                           <td className="px-4 py-3 min-w-[160px]">{v.role}</td>
                           <td className="px-4 py-3 font-serif whitespace-nowrap">
                             {formatWib(v.createdAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            {/* Laporan Titik Api */}
+            <section className="space-y-4">
+              <div className="border-b border-black dark:border-[#434039] pb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] flex items-center gap-2">
+                    <Flame className="w-6 h-6 text-[#ff2f22]" />
+                    <span>Laporan Titik Api</span>
+                  </h2>
+                  <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4]">
+                    Laporan darurat masyarakat yang tersimpan di Firestore (terbaru di atas).
+                  </p>
+                </div>
+                <span className="inline-block px-3 py-1 rounded-full border border-black dark:border-[#434039] bg-[#f7f5ee] dark:bg-[#181818] font-mono text-xs font-bold tabular-nums">
+                  Total: {(data?.reports?.items || []).length} laporan
+                </span>
+              </div>
+
+              {data?.reports && !data.reports.configured ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#b31b12]">
+                  Penyimpanan Firestore belum dikonfigurasi pada server.
+                </div>
+              ) : data?.reports?.error ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#b31b12]">
+                  Gagal memuat laporan titik api dari server.
+                </div>
+              ) : (data?.reports?.items || []).length === 0 ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4]">
+                  Belum ada laporan titik api.
+                </div>
+              ) : (
+                <div className="wn-card overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-black dark:border-[#434039] text-left uppercase tracking-wider text-[10px]">
+                        <th className="px-4 py-3">Kode / Jenis</th>
+                        <th className="px-4 py-3">Provinsi &amp; Koordinat</th>
+                        <th className="px-4 py-3">Deskripsi</th>
+                        <th className="px-4 py-3">Pelapor</th>
+                        <th className="px-4 py-3">Tanggal</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/25 dark:divide-[#434039]">
+                      {(data?.reports?.items || []).map((r) => (
+                        <tr key={r.id}>
+                          <td className="px-4 py-3 min-w-[180px]">
+                            <div className="font-mono font-bold text-[11px]">#{r.reportCode}</div>
+                            <div className="text-[#4a4740] dark:text-[#c6c0b4]">{r.type}</div>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="font-semibold">{r.province}</div>
+                            {(r.latitude || r.longitude) && (
+                              <div className="font-mono text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                                {r.latitude || "-"}, {r.longitude || "-"}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 min-w-[220px] max-w-xs">
+                            <p className="line-clamp-3">{r.description}</p>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="font-semibold">{r.reporterName}</div>
+                            <div className="font-mono text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                              {r.reporterPhone}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 font-serif whitespace-nowrap">
+                            {formatWib(r.createdAt)}
                           </td>
                         </tr>
                       ))}

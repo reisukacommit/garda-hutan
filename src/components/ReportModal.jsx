@@ -9,12 +9,16 @@ import {
   CheckCircle2,
   Navigation,
   Send,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 
 export default function ReportModal({ isOpen, onClose }) {
   const [reportSuccess, setReportSuccess] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
-  const [reportCode] = useState(() => Math.floor(1000 + Math.random() * 9000));
+  const [reportCode, setReportCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [reportData, setReportData] = useState({
     type: "Kebakaran Hutan Aktif (Titik Api)",
     province: "Kalimantan Tengah",
@@ -51,9 +55,43 @@ export default function ReportModal({ isOpen, onClose }) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setReportSuccess(true);
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const res = await fetch("/api/laporan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: reportData.type,
+          province: reportData.province,
+          latitude: reportData.latitude,
+          longitude: reportData.longitude,
+          description: reportData.description,
+          reporterName: reportData.reporterName,
+          reporterPhone: reportData.reporterPhone,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.reportCode) {
+        setSubmitError(
+          data?.error || "Gagal mengirim laporan. Silakan coba lagi."
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      setReportCode(data.reportCode);
+      setReportSuccess(true);
+    } catch {
+      setSubmitError("Terjadi gangguan koneksi. Silakan coba lagi.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -223,13 +261,33 @@ export default function ReportModal({ isOpen, onClose }) {
                 </div>
               </div>
 
+              {submitError && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#ff2f22] bg-[#ff2f22]/10 p-3 flex items-start gap-2 text-xs text-[#ff2f22]"
+                >
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full min-h-[46px] py-3 px-4 rounded-[13px] border border-black bg-[#ff2f22] hover:bg-[#da5e50] text-white font-bold text-xs uppercase tracking-[0.04em] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={submitting}
+                  className="w-full min-h-[46px] py-3 px-4 rounded-[13px] border border-black bg-[#ff2f22] hover:bg-[#da5e50] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs uppercase tracking-[0.04em] transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>Kirim Laporan Darurat ke Tim Reaksi Cepat</span>
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Mengirim Laporan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Kirim Laporan Darurat ke Tim Reaksi Cepat</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>
@@ -243,7 +301,7 @@ export default function ReportModal({ isOpen, onClose }) {
                 <p className="font-serif text-xs text-[#4a4740] dark:text-[#c6c0b4] max-w-sm mx-auto leading-relaxed">
                   Laporan Anda dengan kode verifikasi{" "}
                   <strong className="font-mono text-[#1b6523] dark:text-[#5cb55d]">
-                    #LP-GH-{reportCode}
+                    #{reportCode}
                   </strong>{" "}
                   telah dicatat untuk verifikasi posko Manggala Agni &amp; relawan terdekat.
                 </p>

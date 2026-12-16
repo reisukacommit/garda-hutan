@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin-store";
 import { getPriorityProvinces } from "@/lib/provinsi-prioritas";
 import { listVolunteers } from "@/lib/relawan-store";
+import { listReports } from "@/lib/laporan-store";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,18 @@ export async function GET() {
     volunteers = { configured: true, items: [], error: true };
   }
 
+  let reports = { configured: true, items: [], error: false };
+  try {
+    const res = await listReports();
+    reports = {
+      configured: res.configured,
+      items: res.items,
+      error: false,
+    };
+  } catch {
+    reports = { configured: true, items: [], error: true };
+  }
+
   return NextResponse.json({
     env,
     generatedAt: new Date().toISOString(),
@@ -70,5 +83,6 @@ export async function GET() {
     },
     recent,
     volunteers,
+    reports,
   });
 }

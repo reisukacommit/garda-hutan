@@ -5,7 +5,7 @@
 - **Donasi DOKU & Leaderboard**: Checkout non-SNAP (`src/lib/doku.js`, `src/lib/donasi-store.js` koleksi Firestore `"donations"` dengan transaction atomik), status polling 5 detik (`/donasi/status/[invoice]`), leaderboard 10 teratas dengan cache 30 detik (`/api/donasi/leaderboard`), dan lokasi provinsi prioritas (`/api/donasi/lokasi`, `src/lib/provinsi-prioritas.js`).
 - **Relawan Firestore**: `firebase-admin` (`src/lib/firebase-admin.js`), koleksi `"volunteers"` (`src/lib/relawan-store.js`, lokasi `asia-southeast2` — belum diverifikasi di kode), `POST /api/relawan` (tanpa GET publik).
 - **Panel Admin (`/admin`)**: `src/app/admin/page.jsx`, `/api/admin/overview`, & `/api/admin/alokasi` (`src/lib/admin-store.js` koleksi Firestore `"allocations"`) dengan auth `ADMIN_KEY`; memisahkan donasi per provinsi menurut jenis (`bibit` wajib pilih spesies dengan doc ID lama tetap terjaga, `konsumsi` wajib catatan tanpa dropdown bibit), serta tabel Data Relawan.
-- **Migrasi `.data/`**: tersedia `scripts/migrate-data-to-firestore.mjs` (idempoten, tidak menimpa data yang sudah ada).
+- **Laporan Titik Api Firestore**: `src/lib/laporan-store.js` (koleksi `"reports"`), `POST /api/laporan` (validasi, batas panjang, rate limit, tanpa GET publik), `ReportModal.jsx` (sukses tampil hanya jika tersimpan), dan bagian **"Laporan Titik Api"** di `/admin`.
 - **Keamanan**: `.env.local` sudah berhenti dilacak Git (`git ls-files .env.local` kosong).
 
 ## 2. Alur Singkat
