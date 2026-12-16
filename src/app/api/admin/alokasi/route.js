@@ -42,6 +42,7 @@ export async function POST(req) {
 
   const clean = sanitizeAllocationInput({
     province: body?.province,
+    allocation: body?.allocation,
     species: body?.species,
     note: body?.note,
   });
@@ -53,7 +54,14 @@ export async function POST(req) {
     );
   }
 
-  if (!VALID_SPECIES_NAMES.has(clean.species)) {
+  if (clean.allocation === "konsumsi") {
+    if (clean.note.length < 2) {
+      return NextResponse.json(
+        { error: "Catatan alokasi konsumsi relawan wajib diisi." },
+        { status: 400 }
+      );
+    }
+  } else if (!VALID_SPECIES_NAMES.has(clean.species)) {
     return NextResponse.json(
       { error: "Jenis bibit tidak dikenal. Pilih dari katalog bibit endemik." },
       { status: 400 }

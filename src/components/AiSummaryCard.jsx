@@ -251,7 +251,37 @@ export default function AiSummaryCard() {
     : "NASA FIRMS, Open-Meteo";
   const isStale = Boolean(summary.stale);
   const cleanWibHour = (str) => (str ? str.replace(/\s*wib/i, "").trim() : "--");
-  const dataAsOfClock = cleanWibHour(summary.data_as_of_wib_jam);
+  const formatWibDateTime = (iso, fallbackClock) => {
+    if (iso) {
+      const d = new Date(iso);
+      if (!Number.isNaN(d.getTime())) {
+        const datePart = d.toLocaleDateString("id-ID", {
+          timeZone: "Asia/Jakarta",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+        const timePart = d
+          .toLocaleTimeString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          })
+          .replace(":", ".");
+        return `${datePart}, ${timePart} WIB`;
+      }
+    }
+    return `${cleanWibHour(fallbackClock)} WIB`;
+  };
+  const dataAsOfText = formatWibDateTime(
+    summary.data_as_of,
+    summary.data_as_of_wib_jam
+  );
+  const generatedText = formatWibDateTime(
+    summary.generated_at,
+    summary.generated_at_wib_jam
+  );
 
   const rawPctNum = parsed.topProvincePct
     ? parseFloat(parsed.topProvincePct.replace(",", "."))
@@ -267,12 +297,14 @@ export default function AiSummaryCard() {
             Ringkasan AI
           </span>
           <span
-            className={`inline-flex items-center gap-1 text-[11px] font-mono ${
+            className={`inline-flex items-start sm:items-center gap-1 text-[11px] font-mono leading-snug ${
               isStale ? "text-[#b31b12] dark:text-[#ff6b61] font-semibold" : "text-[#4a4740] dark:text-[#c6c0b4]"
             }`}
           >
-            <Clock className="w-3 h-3 flex-shrink-0" />
-            <span>{dataAsOfClock} WIB</span>
+            <Clock className="w-3 h-3 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              Data per {dataAsOfText} &middot; diperbarui {generatedText}
+            </span>
           </span>
         </div>
 

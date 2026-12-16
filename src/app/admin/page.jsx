@@ -93,10 +93,11 @@ export default function AdminPage() {
     return () => clearInterval(timer);
   }, [authedKey, fetchData]);
 
-  const allocationsByProvince = useMemo(() => {
+  const allocationsByKey = useMemo(() => {
     const map = new Map();
     for (const a of data?.allocations || []) {
-      map.set(a.province, a);
+      const allocType = a.allocation === "konsumsi" ? "konsumsi" : "bibit";
+      map.set(`${a.province}::${allocType}`, a);
     }
     return map;
   }, [data]);
@@ -120,32 +121,45 @@ export default function AdminPage() {
     setData(null);
   };
 
-  const handleSaveAllocation = async (province) => {
+  const handleSaveAllocation = async (province, allocation = "bibit") => {
     if (!authedKey) return;
-    const species = draftSpecies[province] || allocationsByProvince.get(province)?.species || "";
-    const note = draftNote[province] ?? allocationsByProvince.get(province)?.note ?? "";
+    const allocType = allocation === "konsumsi" ? "konsumsi" : "bibit";
+    const rowKey = `${province}::${allocType}`;
+    const existing = allocationsByKey.get(rowKey);
+    const species =
+      allocType === "konsumsi" ? "" : draftSpecies[rowKey] ?? existing?.species ?? "";
+    const note = draftNote[rowKey] ?? existing?.note ?? "";
 
-    if (!species) {
-      setSaveState({ province, ok: false, msg: "Pilih jenis bibit terlebih dahulu." });
+    if (allocType === "bibit" && !species) {
+      setSaveState({ province: rowKey, ok: false, msg: "Pilih jenis bibit terlebih dahulu." });
       return;
     }
 
-    setSavingProvince(province);
+    if (allocType === "konsumsi" && note.trim().length < 2) {
+      setSaveState({ province: rowKey, ok: false, msg: "Catatan alokasi konsumsi wajib diisi." });
+      return;
+    }
+
+    setSavingProvince(rowKey);
     try {
       const res = await fetch("/api/admin/alokasi", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-admin-key": authedKey },
-        body: JSON.stringify({ province, species, note }),
+        body: JSON.stringify({ province, allocation: allocType, species, note }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSaveState({ province, ok: false, msg: json?.error || "Gagal menyimpan alokasi." });
+        setSaveState({ province: rowKey, ok: false, msg: json?.error || "Gagal menyimpan alokasi." });
         return;
       }
-      setSaveState({ province, ok: true, msg: "Alokasi bibit tersimpan." });
+      setSaveState({
+        province: rowKey,
+        ok: true,
+        msg: allocType === "konsumsi" ? "Alokasi konsumsi tersimpan." : "Alokasi bibit tersimpan.",
+      });
       fetchData(authedKey, { silent: true });
     } catch {
-      setSaveState({ province, ok: false, msg: "Gangguan koneksi saat menyimpan." });
+      setSaveState({ province: rowKey, ok: false, msg: "Gangguan koneksi saat menyimpan." });
     } finally {
       setSavingProvince("");
     }
@@ -291,16 +305,27 @@ export default function AdminPage() {
               ) : (
                 <div className="wn-card divide-y divide-black dark:divide-[#434039] overflow-hidden">
                   {provinces.map((p) => {
-                    const alloc = allocationsByProvince.get(p.province);
-                    const draft = draftSpecies[p.province] ?? alloc?.species ?? "";
-                    const noteDraft = draftNote[p.province] ?? alloc?.note ?? "";
-                    const state = saveState.province === p.province ? saveState : null;
+                    const allocType = p.allocation === "konsumsi" ? "konsumsi" : "bibit";
+                    const rowKey = `${p.province}::${allocType}`;
+                    const alloc = allocationsByKey.get(rowKey);
+                    const draft = draftSpecies[rowKey] ?? alloc?.species ?? "";
+                    const noteDraft = draftNote[rowKey] ?? alloc?.note ?? "";
+                    const state = saveState.province === rowKey ? saveState : null;
                     return (
-                      <div key={p.province} className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                      <div key={rowKey} className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         <div className="lg:col-span-4 space-y-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <MapPin className="w-4 h-4 text-[#1b6523] dark:text-[#5cb55d]" />
                             <h3 className="text-base font-bold">{p.province}</h3>
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-full border border-black dark:border-[#434039] text-[10px] font-bold uppercase ${
+                                allocType === "konsumsi"
+                                  ? "bg-[#f6ef73] text-black"
+                                  : "bg-[#8cd08c] text-black"
+                              }`}
+                            >
+                              {allocType === "konsumsi" ? "Konsumsi Relawan" : "Bibit"}
+                            </span>
                           </div>
                           <p className="font-mono text-xl font-bold tabular-nums">
                             {formatRupiah(p.total)}
@@ -311,46 +336,67 @@ export default function AdminPage() {
                         </div>
 
                         <div className="lg:col-span-5 space-y-2">
-                          <label className="text-[10px] font-bold uppercase tracking-wider block">
-                            Jenis Bibit untuk Provinsi Ini
-                          </label>
-                          <select
-                            value={draft}
-                            disabled={savingProvince === p.province}
-                            onChange={(e) =>
-                              setDraftSpecies((prev) => ({ ...prev, [p.province]: e.target.value }))
-                            }
-                            className="w-full bg-white dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[10px] px-3 py-2 text-xs focus:outline-none"
-                          >
-                            <option value="">Pilih bibit endemik...</option>
-                            {SPECIES_NAMES.map((name) => (
-                              <option key={name} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            type="text"
-                            maxLength={200}
-                            placeholder="Catatan alokasi (opsional)"
-                            value={noteDraft}
-                            disabled={savingProvince === p.province}
-                            onChange={(e) =>
-                              setDraftNote((prev) => ({ ...prev, [p.province]: e.target.value }))
-                            }
-                            className="w-full bg-white dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[10px] px-3 py-2 text-xs focus:outline-none"
-                          />
+                          {allocType === "bibit" ? (
+                            <>
+                              <label className="text-[10px] font-bold uppercase tracking-wider block">
+                                Jenis Bibit untuk Provinsi Ini (Wajib)
+                              </label>
+                              <select
+                                value={draft}
+                                disabled={savingProvince === rowKey}
+                                onChange={(e) =>
+                                  setDraftSpecies((prev) => ({ ...prev, [rowKey]: e.target.value }))
+                                }
+                                className="w-full bg-white dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[10px] px-3 py-2 text-xs focus:outline-none"
+                              >
+                                <option value="">Pilih bibit endemik...</option>
+                                {SPECIES_NAMES.map((name) => (
+                                  <option key={name} value={name}>
+                                    {name}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                maxLength={200}
+                                placeholder="Catatan alokasi (opsional)"
+                                value={noteDraft}
+                                disabled={savingProvince === rowKey}
+                                onChange={(e) =>
+                                  setDraftNote((prev) => ({ ...prev, [rowKey]: e.target.value }))
+                                }
+                                className="w-full bg-white dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[10px] px-3 py-2 text-xs focus:outline-none"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <label className="text-[10px] font-bold uppercase tracking-wider block">
+                                Catatan Alokasi Konsumsi Relawan (Wajib)
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={200}
+                                placeholder="Contoh: Paket logistik posko Manggala Agni"
+                                value={noteDraft}
+                                disabled={savingProvince === rowKey}
+                                onChange={(e) =>
+                                  setDraftNote((prev) => ({ ...prev, [rowKey]: e.target.value }))
+                                }
+                                className="w-full bg-white dark:bg-[#181818] border border-black dark:border-[#434039] rounded-[10px] px-3 py-2 text-xs focus:outline-none"
+                              />
+                            </>
+                          )}
                         </div>
 
                         <div className="lg:col-span-3 flex flex-col items-start lg:items-end gap-1.5">
                           <button
                             type="button"
-                            onClick={() => handleSaveAllocation(p.province)}
-                            disabled={savingProvince === p.province}
+                            onClick={() => handleSaveAllocation(p.province, allocType)}
+                            disabled={savingProvince === rowKey}
                             className="wn-btn text-xs uppercase"
                           >
                             <Save className="w-3.5 h-3.5" />
-                            <span>{savingProvince === p.province ? "Menyimpan..." : "Simpan Alokasi"}</span>
+                            <span>{savingProvince === rowKey ? "Menyimpan..." : "Simpan Alokasi"}</span>
                           </button>
                           {state && (
                             <span

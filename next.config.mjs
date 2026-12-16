@@ -14,6 +14,9 @@ const allowedDevOrigins = getAllowedDevOrigins();
 
 const nextConfig = {
   ...(allowedDevOrigins ? { allowedDevOrigins } : {}),
+  outputFileTracingIncludes: {
+    "/api/chat": ["./.data/kb-index.json", "./knowledge-base/**/*"],
+  },
   turbopack: {
     rules: {
       "*.css": {

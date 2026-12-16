@@ -1,3 +1,4 @@
+import { after } from "next/server.js";
 import { SUMMARY_STALE_HOURS, SUMMARY_TTL_HOURS } from "./config.js";
 import { collectFacts } from "./facts.js";
 import { narrateSummary } from "./narrate.js";
@@ -136,6 +137,15 @@ export async function refreshSummary({
  * - Jika cache belum ada -> picu pembuatan di background dan LANGSUNG respons status "menyiapkan"
  *   sehingga halaman pengunjung tidak pernah diblokir.
  */
+function scheduleBackgroundRefresh(taskFn) {
+  try {
+    after(taskFn);
+  } catch {
+    // Fallback di luar Next.js request scope (mis. pengujian node --test)
+    void taskFn();
+  }
+}
+
 export async function getLatestSummaryWithSWR(deps = {}) {
   const storeGetLatest = deps.storeGetLatest || getLatest;
   const nowMs = deps.nowMs || Date.now();
@@ -143,18 +153,21 @@ export async function getLatestSummaryWithSWR(deps = {}) {
 
   if (cached) {
     if (isRecordExpired(cached, nowMs)) {
-      // Trigger background regeneration without blocking response
-      void refreshSummary(deps).catch((err) => {
-        console.error("Background summary refresh failed:", err?.message || err);
-      });
+      scheduleBackgroundRefresh(() =>
+        refreshSummary(deps).catch((err) => {
+          console.error("Background summary refresh failed:", err?.message || err);
+        })
+      );
     }
     return formatSummaryResponse(cached, nowMs);
   }
 
   // Cache belum tersedia: picu background refresh non-blocking dan respon status menyiapkan
-  void refreshSummary(deps).catch((err) => {
-    console.error("Initial background summary refresh failed:", err?.message || err);
-  });
+  scheduleBackgroundRefresh(() =>
+    refreshSummary(deps).catch((err) => {
+      console.error("Initial background summary refresh failed:", err?.message || err);
+    })
+  );
 
   return {
     status: "menyiapkan",

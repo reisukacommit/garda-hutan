@@ -32,15 +32,25 @@ function normalizeProvinceName(raw) {
   return raw.replace(/\s+/g, " ").trim();
 }
 
+function normalizeAllocationType(raw) {
+  return raw === "konsumsi" ? "konsumsi" : "bibit";
+}
+
+function allocationDocId(province, allocation) {
+  const base = province.toLowerCase();
+  return allocation === "konsumsi" ? `${base}__konsumsi` : base;
+}
+
 /**
  * Agregasi donasi untuk panel admin: total per status, jumlah sukses,
- * dan total donasi per provinsi (hanya status SUCCESS pada env aktif).
+ * dan total donasi per provinsi dipisahkan menurut jenis (bibit | konsumsi).
  */
 export function aggregateDonationStats(donations, { env = "sandbox" } = {}) {
   const list = Array.isArray(donations) ? donations : [];
   const totalsByStatus = { PENDING: 0, SUCCESS: 0, FAILED: 0, EXPIRED: 0 };
   let totalSuccessAmount = 0;
-  const provinceMap = new Map();
+  const groupMap = new Map();
+  const uniqueProvinces = new Set();
 
   for (const d of list) {
     if (!d) continue;
@@ -60,11 +70,16 @@ export function aggregateDonationStats(donations, { env = "sandbox" } = {}) {
       typeof d.province === "string" && d.province.trim() && d.province !== "AUTO"
         ? normalizeProvinceName(d.province)
         : "";
-    const key = rawProvince || AUTO_PROVINCE_LABEL;
+    const provinceName = rawProvince || AUTO_PROVINCE_LABEL;
+    const allocType = normalizeAllocationType(d.allocation);
+    uniqueProvinces.add(provinceName);
+
+    const groupKey = `${provinceName}::${allocType}`;
     const refIso = d.paidAt || d.createdAt || "";
     const refMs = Date.parse(refIso);
-    const existing = provinceMap.get(key) || {
-      province: key,
+    const existing = groupMap.get(groupKey) || {
+      province: provinceName,
+      allocation: allocType,
       total: 0,
       count: 0,
       lastAt: null,
@@ -76,32 +91,70 @@ export function aggregateDonationStats(donations, { env = "sandbox" } = {}) {
       existing.lastAtMs = refMs;
       existing.lastAt = refIso;
     }
-    provinceMap.set(key, existing);
+    groupMap.set(groupKey, existing);
   }
 
-  const provinceTotals = Array.from(provinceMap.values())
-    .map(({ province, total, count, lastAt }) => ({ province, total, count, lastAt }))
-    .sort((a, b) => b.total - a.total || a.province.localeCompare(b.province, "id"));
+  const provinceTotals = Array.from(groupMap.values())
+    .map(({ province, allocation, total, count, lastAt }) => ({
+      province,
+      allocation,
+      total,
+      count,
+      lastAt,
+    }))
+    .sort(
+      (a, b) =>
+        b.total - a.total ||
+        a.province.localeCompare(b.province, "id") ||
+        a.allocation.localeCompare(b.allocation, "id")
+    );
 
   return {
     totalsByStatus,
     totalSuccessAmount,
     provinceTotals,
-    provinceCount: provinceTotals.length,
+    provinceCount: uniqueProvinces.size,
   };
 }
 
-export function sanitizeAllocationInput({ province, species, note }) {
+export function sanitizeAllocationInput({
+  province,
+  allocation = "bibit",
+  species,
+  note,
+}) {
   const cleanProvince = normalizeProvinceName(province).slice(0, 60);
+  const cleanAllocation = normalizeAllocationType(allocation);
   const cleanSpecies =
-    typeof species === "string" ? species.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 120) : "";
+    cleanAllocation === "konsumsi"
+      ? ""
+      : typeof species === "string"
+      ? species.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 120)
+      : "";
   const cleanNote =
-    typeof note === "string" ? note.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 200) : "";
-  return { province: cleanProvince, species: cleanSpecies, note: cleanNote };
+    typeof note === "string"
+      ? note.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 200)
+      : "";
+  return {
+    province: cleanProvince,
+    allocation: cleanAllocation,
+    species: cleanSpecies,
+    note: cleanNote,
+  };
+}
+
+function isAllocationRecordValid(clean) {
+  if (!clean.province) return false;
+  if (clean.allocation === "konsumsi") {
+    return clean.note.length > 0;
+  }
+  return clean.species.length > 0;
 }
 
 /**
- * Penyimpanan alokasi bibit berbasis Firestore (koleksi "allocations").
+ * Penyimpanan alokasi berbasis Firestore (koleksi "allocations").
+ * Doc ID bibit tetap `<province.toLowerCase()>` agar data lama tidak tertimpa/hilang;
+ * konsumsi memakai `<province.toLowerCase()>__konsumsi`.
  */
 export function createFirestoreAllocationStore(getDbFn = getFirestoreDb) {
   function requireDb() {
@@ -121,24 +174,32 @@ export function createFirestoreAllocationStore(getDbFn = getFirestoreDb) {
           const item = doc.data() || {};
           return {
             province: item.province || "",
+            allocation: normalizeAllocationType(item.allocation),
             species: item.species || "",
             note: item.note || "",
             updatedAt: item.updatedAt || null,
           };
         })
-        .sort((a, b) =>
-          String(a.province).localeCompare(String(b.province), "id")
+        .sort(
+          (a, b) =>
+            String(a.province).localeCompare(String(b.province), "id") ||
+            String(a.allocation).localeCompare(String(b.allocation), "id")
         );
     },
 
-    async upsertAllocation({ province, species, note }) {
-      const clean = sanitizeAllocationInput({ province, species, note });
-      if (!clean.province || !clean.species) {
+    async upsertAllocation({ province, allocation = "bibit", species, note }) {
+      const clean = sanitizeAllocationInput({
+        province,
+        allocation,
+        species,
+        note,
+      });
+      if (!isAllocationRecordValid(clean)) {
         return null;
       }
 
       const db = requireDb();
-      const docId = clean.province.toLowerCase();
+      const docId = allocationDocId(clean.province, clean.allocation);
       const ref = db.collection(ALLOCATIONS_COLLECTION).doc(docId);
 
       return db.runTransaction(async (tx) => {
@@ -148,6 +209,7 @@ export function createFirestoreAllocationStore(getDbFn = getFirestoreDb) {
           : "";
         const record = {
           province: existingProvince || clean.province,
+          allocation: clean.allocation,
           species: clean.species,
           note: clean.note,
           updatedAt: new Date().toISOString(),
@@ -160,7 +222,7 @@ export function createFirestoreAllocationStore(getDbFn = getFirestoreDb) {
 }
 
 /**
- * Penyimpanan alokasi bibit berbasis file JSON lokal (fallback / pengujian offline).
+ * Penyimpanan alokasi berbasis file JSON lokal (fallback / pengujian offline).
  */
 export function createAllocationStore(filePath = DEFAULT_ALLOCATIONS_PATH) {
   function readAll() {
@@ -185,23 +247,36 @@ export function createAllocationStore(filePath = DEFAULT_ALLOCATIONS_PATH) {
     listAllocations() {
       return readAll().map((item) => ({
         province: item?.province || "",
+        allocation: normalizeAllocationType(item?.allocation),
         species: item?.species || "",
         note: item?.note || "",
         updatedAt: item?.updatedAt || null,
       }));
     },
 
-    upsertAllocation({ province, species, note }) {
-      const clean = sanitizeAllocationInput({ province, species, note });
-      if (!clean.province || !clean.species) {
+    upsertAllocation({ province, allocation = "bibit", species, note }) {
+      const clean = sanitizeAllocationInput({
+        province,
+        allocation,
+        species,
+        note,
+      });
+      if (!isAllocationRecordValid(clean)) {
         return null;
       }
       const items = readAll();
       const idx = items.findIndex(
-        (item) => normalizeProvinceName(item?.province).toLowerCase() === clean.province.toLowerCase()
+        (item) =>
+          normalizeProvinceName(item?.province).toLowerCase() ===
+            clean.province.toLowerCase() &&
+          normalizeAllocationType(item?.allocation) === clean.allocation
       );
       const record = {
-        province: idx === -1 ? clean.province : normalizeProvinceName(items[idx].province) || clean.province,
+        province:
+          idx === -1
+            ? clean.province
+            : normalizeProvinceName(items[idx].province) || clean.province,
+        allocation: clean.allocation,
         species: clean.species,
         note: clean.note,
         updatedAt: new Date().toISOString(),
@@ -211,7 +286,14 @@ export function createAllocationStore(filePath = DEFAULT_ALLOCATIONS_PATH) {
       } else {
         items[idx] = record;
       }
-      items.sort((a, b) => String(a.province).localeCompare(String(b.province), "id"));
+      items.sort(
+        (a, b) =>
+          String(a.province).localeCompare(String(b.province), "id") ||
+          normalizeAllocationType(a.allocation).localeCompare(
+            normalizeAllocationType(b.allocation),
+            "id"
+          )
+      );
       writeAll(items);
       return record;
     },

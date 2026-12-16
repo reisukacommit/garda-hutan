@@ -31,9 +31,23 @@ test("aggregateDonationStats: total status, jumlah sukses, dan grup provinsi ter
   assert.equal(res.provinceCount, 3);
 
   assert.deepEqual(res.provinceTotals, [
-    { province: "Kalimantan Timur", total: 75000, count: 2, lastAt: "2026-12-12T03:00:00Z" },
-    { province: AUTO_PROVINCE_LABEL, total: 10000, count: 1, lastAt: "2026-12-11T01:00:00Z" },
-    { province: "Jambi", total: 7000, count: 1, lastAt: "2026-12-12T06:00:00Z" },
+    { province: "Kalimantan Timur", allocation: "bibit", total: 75000, count: 2, lastAt: "2026-12-12T03:00:00Z" },
+    { province: AUTO_PROVINCE_LABEL, allocation: "bibit", total: 10000, count: 1, lastAt: "2026-12-11T01:00:00Z" },
+    { province: "Jambi", allocation: "bibit", total: 7000, count: 1, lastAt: "2026-12-12T06:00:00Z" },
+  ]);
+});
+
+test("aggregateDonationStats: memisahkan total bibit dan konsumsi relawan di provinsi yang sama", () => {
+  const donations = [
+    { invoice: "B1", amount: 50000, status: "SUCCESS", env: "sandbox", province: "Riau", allocation: "bibit", paidAt: "2026-12-16T01:00:00Z" },
+    { invoice: "K1", amount: 30000, status: "SUCCESS", env: "sandbox", province: "Riau", allocation: "konsumsi", paidAt: "2026-12-16T02:00:00Z" },
+  ];
+  const res = aggregateDonationStats(donations, { env: "sandbox" });
+  assert.equal(res.provinceCount, 1);
+  assert.equal(res.totalSuccessAmount, 80000);
+  assert.deepEqual(res.provinceTotals, [
+    { province: "Riau", allocation: "bibit", total: 50000, count: 1, lastAt: "2026-12-16T01:00:00Z" },
+    { province: "Riau", allocation: "konsumsi", total: 30000, count: 1, lastAt: "2026-12-16T02:00:00Z" },
   ]);
 });
 
@@ -145,4 +159,21 @@ test("createFirestoreAllocationStore: upsert dan list via Firestore", async () =
   const list = await store.listAllocations();
   assert.equal(list.length, 1);
   assert.equal(list[0].species, "Meranti Merah (Shorea leprosula)");
+
+  // Simpan alokasi konsumsi di provinsi sama tidak boleh menimpa alokasi bibit
+  const konsumsi = await store.upsertAllocation({
+    province: "Riau",
+    allocation: "konsumsi",
+    species: "diabaikan",
+    note: "Logistik posko Manggala Agni",
+  });
+  assert.equal(konsumsi.allocation, "konsumsi");
+  assert.equal(konsumsi.species, "");
+  assert.equal(konsumsi.note, "Logistik posko Manggala Agni");
+
+  const both = await store.listAllocations();
+  assert.equal(both.length, 2);
+  assert.equal(both[0].allocation, "bibit");
+  assert.equal(both[0].species, "Meranti Merah (Shorea leprosula)");
+  assert.equal(both[1].allocation, "konsumsi");
 });

@@ -30,5 +30,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local summary cache/store
-/.data/
+# local summary cache/store (keep kb-index.json for serverless deploy)
+/.data/*
+!/.data/kb-index.json
