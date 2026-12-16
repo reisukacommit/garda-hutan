@@ -1,11 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getFirestoreDb } from "./firebase-admin.js";
 
 const DEFAULT_DONATIONS_PATH = path.resolve(
   process.cwd(),
   ".data",
   "donations.json"
 );
+
+const DONATIONS_COLLECTION = "donations";
 
 export const VALID_DONATION_STATUSES = new Set([
   "PENDING",
@@ -32,8 +35,131 @@ function getWibYearMonth(ms) {
   return new Date(ms + WIB_OFFSET_MS).toISOString().slice(0, 7);
 }
 
+function buildDonationRecord({
+  invoice,
+  amount,
+  displayName = "",
+  isAnonymous = false,
+  env = "sandbox",
+  province = "AUTO",
+  hotspotCountSnapshot = null,
+  allocation = "bibit",
+  dokuRequestId = null,
+  createdAt = new Date().toISOString(),
+}) {
+  return {
+    invoice,
+    type: "bibit",
+    amount,
+    status: "PENDING",
+    displayName,
+    isAnonymous: Boolean(isAnonymous),
+    env: env === "production" ? "production" : "sandbox",
+    province: typeof province === "string" && province ? province : "AUTO",
+    hotspotCountSnapshot:
+      typeof hotspotCountSnapshot === "number" &&
+      Number.isFinite(hotspotCountSnapshot)
+        ? hotspotCountSnapshot
+        : null,
+    allocation: allocation === "konsumsi" ? "konsumsi" : "bibit",
+    createdAt,
+    paidAt: null,
+    dokuRequestId,
+  };
+}
+
 /**
- * Store donasi berbasis file JSON lokal dengan penulisan atomik (.tmp -> rename).
+ * Store donasi berbasis Firestore (koleksi "donations") dengan transaction
+ * agar transisi status PENDING -> final bersifat atomik dan idempoten.
+ */
+export function createFirestoreDonationStore(getDbFn = getFirestoreDb) {
+  function requireDb() {
+    const db = typeof getDbFn === "function" ? getDbFn() : getDbFn;
+    if (!db) {
+      throw new Error("Firestore belum dikonfigurasi");
+    }
+    return db;
+  }
+
+  return {
+    async createDonation(data) {
+      const db = requireDb();
+      const record = buildDonationRecord(data);
+      await db.collection(DONATIONS_COLLECTION).doc(record.invoice).set(record);
+      return record;
+    },
+
+    async getDonationByInvoice(invoice) {
+      if (!invoice) return null;
+      const db = requireDb();
+      const snap = await db.collection(DONATIONS_COLLECTION).doc(invoice).get();
+      return snap.exists ? snap.data() : null;
+    },
+
+    async listDonations() {
+      const db = requireDb();
+      const snap = await db
+        .collection(DONATIONS_COLLECTION)
+        .orderBy("createdAt", "desc")
+        .get();
+      return snap.docs.map((doc) => doc.data());
+    },
+
+    async updateDonationStatus(
+      invoice,
+      nextStatus,
+      { paidAt = null, dokuRequestId = undefined } = {}
+    ) {
+      if (!invoice || !VALID_DONATION_STATUSES.has(nextStatus)) {
+        return null;
+      }
+      const db = requireDb();
+      const ref = db.collection(DONATIONS_COLLECTION).doc(invoice);
+
+      const txResult = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) {
+          return { updated: null, becameSuccess: false };
+        }
+
+        const current = snap.data();
+        if (current.status !== "PENDING") {
+          if (dokuRequestId !== undefined && current.dokuRequestId == null) {
+            tx.update(ref, { dokuRequestId });
+            return {
+              updated: { ...current, dokuRequestId },
+              becameSuccess: false,
+            };
+          }
+          return { updated: current, becameSuccess: false };
+        }
+
+        const updated = {
+          ...current,
+          status: nextStatus,
+          paidAt:
+            nextStatus === "SUCCESS"
+              ? paidAt || new Date().toISOString()
+              : current.paidAt ?? null,
+          dokuRequestId:
+            dokuRequestId !== undefined
+              ? dokuRequestId
+              : current.dokuRequestId ?? null,
+        };
+        tx.set(ref, updated);
+        return { updated, becameSuccess: nextStatus === "SUCCESS" };
+      });
+
+      if (txResult.becameSuccess) {
+        invalidateLeaderboardCache();
+      }
+      return txResult.updated;
+    },
+  };
+}
+
+/**
+ * Store donasi berbasis file JSON lokal (fallback / pengujian offline).
  */
 export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
   function readAll() {
@@ -56,38 +182,9 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
   }
 
   return {
-    async createDonation({
-      invoice,
-      amount,
-      displayName = "",
-      isAnonymous = false,
-      env = "sandbox",
-      province = "AUTO",
-      allocation = "bibit",
-      hotspotCountSnapshot = null,
-      dokuRequestId = null,
-      createdAt = new Date().toISOString(),
-    }) {
+    async createDonation(data) {
       const items = readAll();
-      const record = {
-        invoice,
-        type: "bibit",
-        allocation: allocation === "konsumsi" ? "konsumsi" : "bibit",
-        amount,
-        status: "PENDING",
-        displayName,
-        isAnonymous: Boolean(isAnonymous),
-        env: env === "production" ? "production" : "sandbox",
-        province: typeof province === "string" && province ? province : "AUTO",
-        hotspotCountSnapshot:
-          typeof hotspotCountSnapshot === "number" &&
-          Number.isFinite(hotspotCountSnapshot)
-            ? hotspotCountSnapshot
-            : null,
-        createdAt,
-        paidAt: null,
-        dokuRequestId,
-      };
+      const record = buildDonationRecord(data);
       items.unshift(record);
       writeAll(items);
       return record;
@@ -103,10 +200,6 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
       return readAll();
     },
 
-    /**
-     * Memperbarui status donasi. Transisi hanya boleh maju dari PENDING
-     * agar notifikasi ganda atau check-status berulang bersifat idempoten.
-     */
     async updateDonationStatus(
       invoice,
       nextStatus,
@@ -121,7 +214,6 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
 
       const current = items[idx];
       if (current.status !== "PENDING") {
-        // Sudah final (SUCCESS/FAILED/EXPIRED), abaikan mutasi status lebih lanjut
         if (dokuRequestId !== undefined && current.dokuRequestId == null) {
           items[idx] = { ...current, dokuRequestId };
           writeAll(items);
@@ -152,14 +244,19 @@ export function createFileDonationStore(filePath = DEFAULT_DONATIONS_PATH) {
   };
 }
 
-const defaultStore = createFileDonationStore();
+const firestoreStore = createFirestoreDonationStore();
+const fileStore = createFileDonationStore();
 
-export const createDonation = (data) => defaultStore.createDonation(data);
+function getActiveStore() {
+  return getFirestoreDb() ? firestoreStore : fileStore;
+}
+
+export const createDonation = (data) => getActiveStore().createDonation(data);
 export const getDonationByInvoice = (invoice) =>
-  defaultStore.getDonationByInvoice(invoice);
-export const listDonations = () => defaultStore.listDonations();
+  getActiveStore().getDonationByInvoice(invoice);
+export const listDonations = () => getActiveStore().listDonations();
 export const updateDonationStatus = (invoice, nextStatus, opts) =>
-  defaultStore.updateDonationStatus(invoice, nextStatus, opts);
+  getActiveStore().updateDonationStatus(invoice, nextStatus, opts);
 
 /**
  * Mengagregasi leaderboard donasi SUCCESS (maks 10 teratas) dengan cache 30 detik.
@@ -168,9 +265,10 @@ export async function getLeaderboard({
   period = "all",
   env = getCurrentDokuEnv(),
   nowMs = Date.now(),
-  store = defaultStore,
+  store = null,
   useCache = true,
 } = {}) {
+  const activeStore = store || getActiveStore();
   const normalizedPeriod = period === "month" ? "month" : "all";
   const cacheKey = `${env}:${normalizedPeriod}`;
 
@@ -181,7 +279,7 @@ export async function getLeaderboard({
     }
   }
 
-  const allDonations = await store.listDonations();
+  const allDonations = await activeStore.listDonations();
   const currentWibMonth = getWibYearMonth(nowMs);
   const grouped = new Map();
   let totalDonasi = 0;

@@ -10,6 +10,7 @@ import {
   listAllocations,
 } from "@/lib/admin-store";
 import { getPriorityProvinces } from "@/lib/provinsi-prioritas";
+import { listVolunteers } from "@/lib/relawan-store";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +44,24 @@ export async function GET() {
 
   const priority = await getPriorityProvinces({ limit: 5 });
 
+  let volunteers = { configured: true, items: [], error: false };
+  try {
+    const res = await listVolunteers();
+    volunteers = {
+      configured: res.configured,
+      items: res.items,
+      error: false,
+    };
+  } catch {
+    volunteers = { configured: true, items: [], error: true };
+  }
+
   return NextResponse.json({
     env,
     generatedAt: new Date().toISOString(),
     stats,
     provinceTotals: stats.provinceTotals,
-    allocations: listAllocations(),
+    allocations: await listAllocations(),
     priorityProvinces: {
       provinces: priority.provinces,
       asOf: priority.asOf,
@@ -56,5 +69,6 @@ export async function GET() {
       degraded: priority.degraded,
     },
     recent,
+    volunteers,
   });
 }

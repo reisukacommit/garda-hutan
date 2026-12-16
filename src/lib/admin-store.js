@@ -1,12 +1,15 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { getFirestoreDb } from "./firebase-admin.js";
 
 const DEFAULT_ALLOCATIONS_PATH = path.resolve(
   process.cwd(),
   ".data",
   "allocations.json"
 );
+
+const ALLOCATIONS_COLLECTION = "allocations";
 
 export const AUTO_PROVINCE_LABEL = "Otomatis (Prioritas)";
 
@@ -98,8 +101,66 @@ export function sanitizeAllocationInput({ province, species, note }) {
 }
 
 /**
- * Penyimpanan alokasi bibit per provinsi yang ditetapkan admin
- * (file JSON lokal dengan penulisan atomik).
+ * Penyimpanan alokasi bibit berbasis Firestore (koleksi "allocations").
+ */
+export function createFirestoreAllocationStore(getDbFn = getFirestoreDb) {
+  function requireDb() {
+    const db = typeof getDbFn === "function" ? getDbFn() : getDbFn;
+    if (!db) {
+      throw new Error("Firestore belum dikonfigurasi");
+    }
+    return db;
+  }
+
+  return {
+    async listAllocations() {
+      const db = requireDb();
+      const snap = await db.collection(ALLOCATIONS_COLLECTION).get();
+      return snap.docs
+        .map((doc) => {
+          const item = doc.data() || {};
+          return {
+            province: item.province || "",
+            species: item.species || "",
+            note: item.note || "",
+            updatedAt: item.updatedAt || null,
+          };
+        })
+        .sort((a, b) =>
+          String(a.province).localeCompare(String(b.province), "id")
+        );
+    },
+
+    async upsertAllocation({ province, species, note }) {
+      const clean = sanitizeAllocationInput({ province, species, note });
+      if (!clean.province || !clean.species) {
+        return null;
+      }
+
+      const db = requireDb();
+      const docId = clean.province.toLowerCase();
+      const ref = db.collection(ALLOCATIONS_COLLECTION).doc(docId);
+
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const existingProvince = snap.exists
+          ? normalizeProvinceName(snap.data()?.province)
+          : "";
+        const record = {
+          province: existingProvince || clean.province,
+          species: clean.species,
+          note: clean.note,
+          updatedAt: new Date().toISOString(),
+        };
+        tx.set(ref, record);
+        return record;
+      });
+    },
+  };
+}
+
+/**
+ * Penyimpanan alokasi bibit berbasis file JSON lokal (fallback / pengujian offline).
  */
 export function createAllocationStore(filePath = DEFAULT_ALLOCATIONS_PATH) {
   function readAll() {
@@ -157,7 +218,19 @@ export function createAllocationStore(filePath = DEFAULT_ALLOCATIONS_PATH) {
   };
 }
 
+const firestoreAllocationStore = createFirestoreAllocationStore();
 const defaultAllocationStore = createAllocationStore();
 
-export const listAllocations = () => defaultAllocationStore.listAllocations();
-export const upsertAllocation = (data) => defaultAllocationStore.upsertAllocation(data);
+export async function listAllocations() {
+  if (getFirestoreDb()) {
+    return firestoreAllocationStore.listAllocations();
+  }
+  return defaultAllocationStore.listAllocations();
+}
+
+export async function upsertAllocation(data) {
+  if (getFirestoreDb()) {
+    return firestoreAllocationStore.upsertAllocation(data);
+  }
+  return defaultAllocationStore.upsertAllocation(data);
+}

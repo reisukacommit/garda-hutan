@@ -68,6 +68,8 @@ export default function VolunteerModal({
   });
   const [ticketData, setTicketData] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [volunteerLoading, setVolunteerLoading] = useState(false);
+  const [volunteerError, setVolunteerError] = useState("");
 
   // Muat daftar provinsi prioritas hanya saat modal donasi dibuka
   useEffect(() => {
@@ -166,27 +168,56 @@ export default function VolunteerModal({
     }
   };
 
-  const handleManualSubmit = (e) => {
+  const handleManualSubmit = async (e) => {
     e.preventDefault();
-    const id = `GH-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-4)}`;
-    const result = {
-      id,
-      name: formData.name || "Relawan Garda Hutan",
-      email: formData.email,
-      phone: formData.phone,
-      city: formData.city || "Indonesia",
-      location: formData.location,
-      role: formData.role,
-      date: new Date().toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }),
-      type: "Relawan Lapangan",
-      treeCount: formData.treeCount || 1,
-    };
+    if (volunteerLoading) return;
+    setVolunteerLoading(true);
+    setVolunteerError("");
 
-    setTicketData(result);
+    try {
+      const res = await fetch("/api/relawan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          city: formData.city,
+          location: formData.location,
+          role: formData.role,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.id) {
+        setVolunteerError(
+          data?.error || "Gagal menyimpan pendaftaran relawan. Silakan coba lagi."
+        );
+        setVolunteerLoading(false);
+        return;
+      }
+
+      setTicketData({
+        id: data.id,
+        name: formData.name || "Relawan Garda Hutan",
+        email: formData.email,
+        phone: formData.phone,
+        city: formData.city || "Indonesia",
+        location: formData.location,
+        role: formData.role,
+        date: new Date(data.createdAt || Date.now()).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+        type: "Relawan Lapangan",
+        treeCount: formData.treeCount || 1,
+      });
+    } catch {
+      setVolunteerError("Terjadi gangguan koneksi. Silakan coba lagi.");
+    } finally {
+      setVolunteerLoading(false);
+    }
   };
 
   const handleCopyTicket = () => {
@@ -531,10 +562,33 @@ export default function VolunteerModal({
                 </select>
               </div>
 
+              {volunteerError && (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#ff2f22] bg-[#ff2f22]/10 p-3 flex items-start gap-2 text-xs text-[#ff2f22]"
+                >
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{volunteerError}</span>
+                </div>
+              )}
+
               <div className="pt-2">
-                <button type="submit" className="wn-btn w-full text-xs uppercase">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Konfirmasi &amp; Dapatkan Tiket Relawan</span>
+                <button
+                  type="submit"
+                  disabled={volunteerLoading}
+                  className="wn-btn w-full text-xs uppercase disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {volunteerLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Menyimpan Pendaftaran...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Konfirmasi &amp; Dapatkan Tiket Relawan</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>

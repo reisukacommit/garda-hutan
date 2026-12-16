@@ -10,6 +10,7 @@ import {
   Sprout,
   MapPin,
   Save,
+  Users,
 } from "lucide-react";
 import { TREE_SPECIES_CATALOG } from "@/data/mockData";
 
@@ -78,9 +79,11 @@ export default function AdminPage() {
   useEffect(() => {
     const stored = sessionStorage.getItem(SESSION_KEY) || "";
     if (stored) {
-      setAdminKey(stored);
-      setAuthedKey(stored);
-      fetchData(stored);
+      queueMicrotask(() => {
+        setAdminKey(stored);
+        setAuthedKey(stored);
+        fetchData(stored);
+      });
     }
   }, [fetchData]);
 
@@ -415,6 +418,74 @@ export default function AdminPage() {
                           </td>
                           <td className="px-4 py-3 font-serif">
                             {formatWib(d.paidAt || d.createdAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            {/* Data Relawan */}
+            <section className="space-y-4">
+              <div className="border-b border-black dark:border-[#434039] pb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] flex items-center gap-2">
+                    <Users className="w-6 h-6" />
+                    <span>Data Relawan</span>
+                  </h2>
+                  <p className="font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4]">
+                    Pendaftaran relawan reboisasi yang tersimpan di Firestore (terbaru di atas).
+                  </p>
+                </div>
+                <span className="inline-block px-3 py-1 rounded-full border border-black dark:border-[#434039] bg-[#f7f5ee] dark:bg-[#181818] font-mono text-xs font-bold tabular-nums">
+                  Total: {(data?.volunteers?.items || []).length} relawan
+                </span>
+              </div>
+
+              {data?.volunteers && !data.volunteers.configured ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#b31b12]">
+                  Penyimpanan Firestore belum dikonfigurasi pada server.
+                </div>
+              ) : data?.volunteers?.error ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#b31b12]">
+                  Gagal memuat data relawan dari server.
+                </div>
+              ) : (data?.volunteers?.items || []).length === 0 ? (
+                <div className="wn-card p-8 text-center font-serif text-sm text-[#4a4740] dark:text-[#c6c0b4]">
+                  Belum ada pendaftaran relawan.
+                </div>
+              ) : (
+                <div className="wn-card overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-black dark:border-[#434039] text-left uppercase tracking-wider text-[10px]">
+                        <th className="px-4 py-3">Nama</th>
+                        <th className="px-4 py-3">Email</th>
+                        <th className="px-4 py-3">HP</th>
+                        <th className="px-4 py-3">Kota</th>
+                        <th className="px-4 py-3">Lokasi</th>
+                        <th className="px-4 py-3">Peran</th>
+                        <th className="px-4 py-3">Tanggal</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/25 dark:divide-[#434039]">
+                      {(data?.volunteers?.items || []).map((v) => (
+                        <tr key={v.id}>
+                          <td className="px-4 py-3 font-semibold whitespace-nowrap">
+                            <div>{v.name}</div>
+                            <div className="font-mono text-[10px] text-[#4a4740] dark:text-[#c6c0b4]">
+                              {v.ticketId}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">{v.email}</td>
+                          <td className="px-4 py-3 font-mono whitespace-nowrap">{v.phone}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">{v.city}</td>
+                          <td className="px-4 py-3 min-w-[180px]">{v.location}</td>
+                          <td className="px-4 py-3 min-w-[160px]">{v.role}</td>
+                          <td className="px-4 py-3 font-serif whitespace-nowrap">
+                            {formatWib(v.createdAt)}
                           </td>
                         </tr>
                       ))}

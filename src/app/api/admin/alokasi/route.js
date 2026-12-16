@@ -22,7 +22,7 @@ export async function GET() {
     return NextResponse.json({ error: "Kunci admin tidak valid." }, { status: 401 });
   }
 
-  return NextResponse.json({ allocations: listAllocations() });
+  return NextResponse.json({ allocations: await listAllocations() });
 }
 
 export async function POST(req) {
@@ -60,7 +60,7 @@ export async function POST(req) {
     );
   }
 
-  const record = upsertAllocation(clean);
+  const record = await upsertAllocation(clean);
   if (!record) {
     return NextResponse.json(
       { error: "Gagal menyimpan alokasi bibit." },
@@ -68,5 +68,8 @@ export async function POST(req) {
     );
   }
 
-  return NextResponse.json({ allocation: record, allocations: listAllocations() });
+  return NextResponse.json({
+    allocation: record,
+    allocations: await listAllocations(),
+  });
 }

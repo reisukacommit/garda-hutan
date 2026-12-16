@@ -7,6 +7,7 @@ import path from "node:path";
 import {
   aggregateDonationStats,
   createAllocationStore,
+  createFirestoreAllocationStore,
   sanitizeAllocationInput,
   verifyAdminKey,
   AUTO_PROVINCE_LABEL,
@@ -90,4 +91,58 @@ test("createAllocationStore: upsert valid, tolak input kosong, dan persist ke fi
   assert.equal(list[0].species, updated.species);
 
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("createFirestoreAllocationStore: upsert dan list via Firestore", async () => {
+  const docs = new Map();
+  const fakeDb = {
+    collection() {
+      return {
+        doc(id) {
+          return {
+            id,
+            async get() {
+              const d = docs.get(id);
+              return { exists: Boolean(d), data: () => (d ? { ...d } : undefined) };
+            },
+          };
+        },
+        async get() {
+          return {
+            docs: Array.from(docs.values()).map((d) => ({ data: () => ({ ...d }) })),
+          };
+        },
+      };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        async get(ref) {
+          return ref.get();
+        },
+        set(ref, data) {
+          docs.set(ref.id, { ...data });
+        },
+      };
+      return fn(tx);
+    },
+  };
+
+  const store = createFirestoreAllocationStore(() => fakeDb);
+  const first = await store.upsertAllocation({
+    province: "Riau",
+    species: "Ulin / Kayu Besi (Eusideroxylon zwageri)",
+    note: "gambut",
+  });
+  assert.equal(first.province, "Riau");
+
+  const second = await store.upsertAllocation({
+    province: " riau ",
+    species: "Meranti Merah (Shorea leprosula)",
+    note: "diperbarui",
+  });
+  assert.equal(second.province, "Riau");
+
+  const list = await store.listAllocations();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].species, "Meranti Merah (Shorea leprosula)");
 });

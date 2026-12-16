@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/doku.js";
 import {
   createFileDonationStore,
+  createFirestoreDonationStore,
   getLeaderboard,
   invalidateLeaderboardCache,
 } from "../../src/lib/donasi-store.js";
@@ -371,4 +372,75 @@ test("leaderboard: filter env & SUCCESS, normalisasi nama, anonim, maks 10, dan 
     invalidateLeaderboardCache();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("createFirestoreDonationStore: transaction menjaga transisi hanya maju dari PENDING dan idempoten", async () => {
+  const docs = new Map();
+  const fakeDb = {
+    collection() {
+      return {
+        doc(id) {
+          return {
+            id,
+            async set(data) {
+              docs.set(id, { ...data });
+            },
+            async get() {
+              const d = docs.get(id);
+              return { exists: Boolean(d), data: () => (d ? { ...d } : undefined) };
+            },
+          };
+        },
+        orderBy() {
+          return {
+            async get() {
+              const list = Array.from(docs.values()).sort((a, b) =>
+                String(b.createdAt).localeCompare(String(a.createdAt))
+              );
+              return { docs: list.map((d) => ({ data: () => ({ ...d }) })) };
+            },
+          };
+        },
+      };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        async get(ref) {
+          return ref.get();
+        },
+        set(ref, data) {
+          docs.set(ref.id, { ...data });
+        },
+        update(ref, partial) {
+          const cur = docs.get(ref.id) || {};
+          docs.set(ref.id, { ...cur, ...partial });
+        },
+      };
+      return fn(tx);
+    },
+  };
+
+  const store = createFirestoreDonationStore(() => fakeDb);
+  const created = await store.createDonation({
+    invoice: "GH-FS-1",
+    amount: 75000,
+    displayName: "Sari",
+    isAnonymous: false,
+    env: "sandbox",
+  });
+  assert.equal(created.status, "PENDING");
+
+  const paid = await store.updateDonationStatus("GH-FS-1", "SUCCESS", {
+    paidAt: "2026-12-16T03:00:00Z",
+  });
+  assert.equal(paid.status, "SUCCESS");
+
+  // Transisi ulang dari webhook/polling ganda harus idempoten
+  const dup = await store.updateDonationStatus("GH-FS-1", "FAILED");
+  assert.equal(dup.status, "SUCCESS");
+  assert.equal(dup.paidAt, "2026-12-16T03:00:00Z");
+
+  const listed = await store.listDonations();
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].invoice, "GH-FS-1");
 });
