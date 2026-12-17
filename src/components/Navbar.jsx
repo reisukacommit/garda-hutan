@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useSyncExternalStore } from "react";
 import { Sun, Moon, ArrowUpRight, Flame } from "lucide-react";
 
@@ -42,6 +43,15 @@ export default function Navbar({ onOpenReport, onOpenChat, hotspotsCount = 0 }) 
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="flex items-center gap-2.5 text-left cursor-pointer group min-h-[44px]"
           >
+            <Image
+              src="/images/logo.png"
+              alt=""
+              aria-hidden="true"
+              width={40}
+              height={40}
+              loading="eager"
+              className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10 dark:brightness-[2]"
+            />
             <span className="font-sans font-extrabold text-xl sm:text-2xl tracking-[-0.04em] uppercase text-[#1b6523] dark:text-[#5cb55d] group-hover:text-black dark:group-hover:text-white transition-colors">
               GARDA HUTAN
             </span>
